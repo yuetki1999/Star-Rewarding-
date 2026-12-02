@@ -6,6 +6,7 @@ import SchoolAvatar, { type AvatarProfile } from "./school-avatar";
 import AvatarWardrobe, { type Outfit } from "./avatar-wardrobe";
 import SelfStudy, { type StudySummary, type StudyResponse } from "./self-study";
 import Classmates, { type Classmate } from "./classmates";
+import MessageBox, { type MessageSummary } from "./message-box";
 import {
   Award,
   BookOpen,
@@ -42,6 +43,7 @@ import {
   KeyRound,
   Shirt,
   Flower2,
+  MessageCircle,
   Leaf,
   Cookie,
   CupSoda,
@@ -103,6 +105,7 @@ type Data = {
   selfStudy?: StudySummary | null;
   classmates?: Classmate[];
   serverTime?: string;
+  messageBox?: MessageSummary;
 };
 type Translate = (zh: string, en: string) => string;
 const empty: Data = {
@@ -386,6 +389,14 @@ export default function Spark() {
   const requestId = useRef<string | null>(null);
   const mutationEpoch = useRef(0);
   const refreshSequence = useRef(0);
+  const updateMessageSummary = useCallback(
+    (viewerId: string, summary: MessageSummary) => {
+      setData((old) =>
+        old.user?.id === viewerId ? { ...old, messageBox: summary } : old,
+      );
+    },
+    [],
+  );
   const notify = useCallback(
     (text: string, error = false) => setToast({ text, error }),
     [],
@@ -446,7 +457,11 @@ export default function Spark() {
     };
   }, [refresh]);
   useEffect(() => {
-    if (view === "classmates" && data.user?.role === "student") void refresh();
+    if (
+      (view === "classmates" && data.user?.role === "student") ||
+      (view === "messages" && data.user)
+    )
+      void refresh();
   }, [view, data.user?.id, data.user?.role, refresh]);
   useEffect(() => {
     if (!data.user) return;
@@ -552,6 +567,12 @@ export default function Spark() {
           { id: "avatar", zh: "我的 Avatar", en: "My avatar", I: Shirt },
           { id: "classmates", zh: "我的同學", en: "My classmates", I: Users },
         ]),
+    {
+      id: "messages",
+      zh: teacher ? "學生訊息" : "給劉老師的訊息",
+      en: teacher ? "Student messages" : "Message Miss Lau",
+      I: MessageCircle,
+    },
     { id: "gifts", zh: "禮物商店", en: "Gift shop", I: Gift },
     { id: "bookings", zh: "領取預約", en: "Pickup bookings", I: CalendarDays },
     { id: "history", zh: "積分紀錄", en: "Points history", I: History },
@@ -847,6 +868,15 @@ export default function Spark() {
                 {n.id === "bookings" && pending > 0 && (
                   <span className="nav-count">{pending}</span>
                 )}
+                {n.id === "messages" &&
+                  (data.messageBox?.unreadCount ?? 0) > 0 && (
+                    <span
+                      className="nav-count"
+                      aria-label={t("未讀訊息", "Unread messages")}
+                    >
+                      {data.messageBox?.unreadCount}
+                    </span>
+                  )}
               </button>
             ))}
           </nav>
@@ -1046,30 +1076,39 @@ export default function Spark() {
                               "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
                               "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
                             )
-                          : view === "classmates"
+                          : view === "messages"
                             ? t(
-                                "看看同班同學的最新造型，一起閃閃發光。",
-                                "See your classmates' latest looks and shine together.",
+                                teacher
+                                  ? "閱讀學生的心聲，回覆每一份分享。"
+                                  : "問問題、分享心情，給劉老師留一句話。",
+                                teacher
+                                  ? "Read your students' messages and reply to their stories."
+                                  : "Ask a question or share a little moment with Miss Lau.",
                               )
-                            : view === "gifts"
+                            : view === "classmates"
                               ? t(
-                                  "把努力累積的積分，換成喜歡的小禮物。",
-                                  "Turn hard-earned points into something you love.",
+                                  "看看同班同學的最新造型，一起閃閃發光。",
+                                  "See your classmates' latest looks and shine together.",
                                 )
-                              : view === "scan"
+                              : view === "gifts"
                                 ? t(
-                                    "掃描學生個人 QR code，即可記錄加分或減分。",
-                                    "Scan a personal student QR code to adjust points.",
+                                    "把努力累積的積分，換成喜歡的小禮物。",
+                                    "Turn hard-earned points into something you love.",
                                   )
-                                : view === "bookings"
+                                : view === "scan"
                                   ? t(
-                                      "每份期待，準時到來。所有時間均為香港時間。",
-                                      "Good things are on their way. All times are Hong Kong time.",
+                                      "掃描學生個人 QR code，即可記錄加分或減分。",
+                                      "Scan a personal student QR code to adjust points.",
                                     )
-                                  : t(
-                                      "每一份付出，都是成長的足跡。",
-                                      "Every effort leaves a little mark of growth.",
-                                    )}
+                                  : view === "bookings"
+                                    ? t(
+                                        "每份期待，準時到來。所有時間均為香港時間。",
+                                        "Good things are on their way. All times are Hong Kong time.",
+                                      )
+                                    : t(
+                                        "每一份付出，都是成長的足跡。",
+                                        "Every effort leaves a little mark of growth.",
+                                      )}
                     </p>
                   </div>
                   <div className="heading-actions">
@@ -1629,6 +1668,17 @@ export default function Spark() {
                     lang={lang}
                     busy={busy}
                     action={action}
+                  />
+                )}
+                {view === "messages" && data.user && (
+                  <MessageBox
+                    key={data.user.id}
+                    summary={data.messageBox ?? { unreadCount: 0, threads: [] }}
+                    viewerId={data.user.id}
+                    teacher={teacher}
+                    lang={lang}
+                    onSummary={updateMessageSummary}
+                    onExpired={refresh}
                   />
                 )}
                 {view === "classmates" && me && !teacher && (

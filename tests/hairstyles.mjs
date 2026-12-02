@@ -241,7 +241,7 @@ try {
   );
   const exported = (await call({ action: "export" }, admin.sessionToken)).data;
   check(
-    exported.schemaVersion === 8 &&
+    exported.schemaVersion === 9 &&
       exported.hairItems.filter((h) => h.student_id === "student-02").length ===
         10,
     "Teacher backup includes permanent hair purchases",

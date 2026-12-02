@@ -43,11 +43,17 @@
 
 學生側邊欄新增「我的同學 / My classmates」。以糖果色卡片顯示整班（包括自己）的姓名、班別、學號及最新完整 Avatar，支援姓名／學號搜尋、手動更新及中英文介面。開啟同學頁、切回瀏覽器或重新顯示分頁時會讀取雲端；頁面可見時沿用每 15 秒自動更新，髮型、髮色、服飾及 Avatar 版本均同步。手機以兩欄顯示，底部選單可橫向滑動。
 
+學生可到「給劉老師的訊息 / Message Miss Lau」傳送私人文字訊息；劉悅琪老師登入後到「學生訊息 / Student messages」閱讀及回覆。每位學生有獨立對話，老師可搜尋姓名／班別切換對話。提供未讀角標、已傳送／已讀狀態、換行文字、每則最多 2000 字、手動更新及每 10 秒在可見對話自動更新。舊訊息以每頁 50 則載入，可按「載入較舊訊息」查看永久保存的歷史；只讀取對話不會標為已讀，畫面實際載入後才按已收到的訊息界線更新已讀，後來的新訊息不會被一併標記。
+
+訊息保存在 `spark_messages`，啟用 RLS，公共 Data API 及一般 authenticated 角色均無讀寫權限，只由既有的登入驗證 API 操作。伺服器固定學生只能讀寫自己的對話、回覆者只能是劉老師 `teacher-01`；偽造 senderId／studentId、別人的訊息 ID 或翻頁游標均不能越權。一般重新整理只回傳自己可見的收件匣摘要；完整對話按需載入。重試沿用同一 UUID，避免重複傳送；訊息以純文字呈現，不執行 HTML。訊息不影響學生積分。只有劉老師的 JSON 備份含 `privateMessages`，備份格式為 schemaVersion 9。
+
+`npm run test:messages` 的 17 項 HTTP 檢查不傳送任何測試訊息，核對收件匣隔離、未登入、偽造身份、格式驗證及備份權限。`tests/messages-transactions.sql` 在交易內以臨時學生驗證完整傳送／回覆、未讀／已讀、重試、分頁及後台存取權限，結束時所有訊息回滾。
+
 API 的 `classmates` 欄位使用獨立允許欄位清單，只包含 id、姓名、班別、學號及 Avatar 設定；不含 QR token、積分、PIN、購買或兌換紀錄。班別由登入身份對應的學生資料決定，忽略客戶端傳入的 class／classId／studentId。原有 `students` 私人資料欄位仍只回傳登入學生本人；老師名單保持原有功能。轉班後下一次讀取即改用新班別。所有表的既有 RLS 和存取權限保持原樣。
 
 `npm run test:classmates` 有 27 項 API 檢查，涵蓋 3B／5Blue／7A 的班級隔離、欄位隱私、排序、未登入、造型即時讀取及原有餘額。只短暫更改虛構測試學生的免費造型，之後恢復；真實學生帳戶只讀取。`tests/classmates-transactions.sql` 有 9 項斷言，驗證轉班與最新造型讀取，所有異動回滾。
 
-Avatar 設定儲存在 spark_students，服飾與擁有權儲存在 spark_outfits / spark_avatar_items，髮型及擁有權儲存在 spark_hairstyles / spark_hair_items。相關表均啟用 RLS、撤銷公共權限，只由受驗證的 API 操作。JSON 備份 schemaVersion 8 包含髮型與髮色、hairItems、服飾、擁有權、購買流水、5 題時態與 10 題詞彙／文法練習、已下架禮物及午餐朋友加購紀錄。
+Avatar 設定儲存在 spark_students，服飾與擁有權儲存在 spark_outfits / spark_avatar_items，髮型及擁有權儲存在 spark_hairstyles / spark_hair_items。相關表均啟用 RLS、撤銷公共權限，只由受驗證的 API 操作。JSON 備份 schemaVersion 9 包含髮型與髮色、hairItems、服飾、擁有權、購買流水、5 題時態與 10 題詞彙／文法練習、已下架禮物及午餐朋友加購紀錄。
 
 學生登入後可到「自學園地」進入所屬年級的英文時態練習。P3 提供 Simple present、Present continuous、Simple past 三組，使用較短句子及日常詞彙；P5 提供這三種時態，加上 Future tense（will）、Present perfect、Mixed tenses，共六組。合計九組，每組五題。每題須選對動詞並點選圈出正確時間提示詞，才算答對一題。Look! / Listen! 亦作為現在進行式的情境提示。練習及積分紀錄均標示級別，只有 7A 虛構測試班可切換兩級。
 
