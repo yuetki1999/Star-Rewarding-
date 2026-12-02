@@ -14,6 +14,11 @@ import {
   Trophy,
 } from "lucide-react";
 import "./self-study.css";
+import ShouldPractice, {
+  ShouldUnit,
+  type ShouldAttempt,
+  type ShouldResult,
+} from "./healthy-grammar";
 import HealthyPractice, {
   HealthyUnit,
   type HealthyAttempt,
@@ -94,8 +99,8 @@ export type StudySummary = {
   }[];
 };
 export type StudyResponse = {
-  studyAttempt?: Attempt | VocabularyAttempt | GrammarAttempt;
-  studyResult?: Result | VocabularyResult | GrammarResult;
+  studyAttempt?: Attempt | VocabularyAttempt | GrammarAttempt | ShouldAttempt;
+  studyResult?: Result | VocabularyResult | GrammarResult | ShouldResult;
   healthyState?: HealthyState;
   studySpeech?: { correct: boolean; heard: string };
 };
@@ -110,6 +115,9 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const [vocabulary, setVocabulary] = useState<VocabularyAttempt | null>(null);
   const [healthy, setHealthy] = useState<HealthyAttempt | null>(null);
+  const [shouldPractice, setShouldPractice] = useState<ShouldAttempt | null>(
+    null,
+  );
   const [grammar, setGrammar] = useState<GrammarAttempt | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [answers, setAnswers] = useState<Choice[]>([]);
@@ -158,6 +166,16 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
       if (r?.studyAttempt) {
         const a = r.studyAttempt;
         setLevel(a.level);
+        if (
+          a.family === "grammar" &&
+          "unitId" in a &&
+          a.unitId === "healthy-grammar"
+        ) {
+          setShouldPractice(a as ShouldAttempt);
+          setAttempt(null);
+          setResult(null);
+          return;
+        }
         if (
           a.family === "grammar" &&
           "format" in a &&
@@ -259,6 +277,21 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
       )}
     </p>
   );
+  if (shouldPractice)
+    return (
+      <ShouldPractice
+        key={shouldPractice.id}
+        initialAttempt={shouldPractice}
+        lang={lang}
+        busy={busy}
+        action={action}
+        onBack={() => {
+          setShouldPractice(null);
+          focusHeading();
+        }}
+        onRetry={(id) => void start(id)}
+      />
+    );
   if (grammar)
     return (
       <GrammarPractice
@@ -517,9 +550,20 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
             busy={locked}
             onStart={(id) => void start(id)}
           />
+          <ShouldUnit
+            exercises={visibleExercises.filter(
+              (e) => e.unitId === "healthy-grammar",
+            )}
+            lang={lang}
+            busy={locked}
+            onStart={(id) => void start(id)}
+          />
           <GrammarUnit
             exercises={visibleExercises.filter(
-              (e) => e.family === "grammar" && e.format !== "prepositions",
+              (e) =>
+                e.family === "grammar" &&
+                e.format !== "prepositions" &&
+                e.unitId !== "healthy-grammar",
             )}
             lang={lang}
             busy={locked}

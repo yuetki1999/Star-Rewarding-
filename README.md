@@ -132,6 +132,29 @@ P5 學生在自學園地可做四款新練習；7A 虛構測試班亦可測試�
 
 npm run test:study:healthy 驗證媒體、碰撞、計時邊界；加上私密 TEST_CREDENTIALS_FILE 可跑 122 項 HTTP／媒體檢查。只為 7A 的虛構學生新增練習；真實 3B／5Blue 只讀清單及拒絕跨級請求。tests/healthy-eating-transactions.sql 以可回滾測試驗證 0／1／2 分、進步補差額、十題抽選、恢復題序、朗讀逐題解鎖、60 秒及每輪時間、記錄防覆寫、重試、身份隔離及全園地每日上限；全部測試資料回滾。瀏覽器測試涵蓋遊戲、鍵盤／搖桿、圖片填空、聽句子播放及手機排版；真人聲音辨識仍需在使用者的 Chrome／Edge 和麥克風上驗收。
 
+## P5 · Ch.6 Healthy Eating · Should / shouldn’t
+
+新增三組文法練習，每組 10 題，僅向 P5 及原有 7A 虛構測試班開放：
+
+1. **看圖選 should / shouldn’t**：閱讀情境及句子，選出正確建議。
+2. **Should / shouldn’t + verb**：看圖，在句子空格輸入 should / shouldn’t 及括號動詞的原形，例如 should drink、shouldn’t add。he、she 或人名之後也不能加 -s、to、-ing 或改成過去式。
+3. **Should I…? 對話**：閱讀三段對話，由朋友提出 Should I…?；學生可輸入或錄音回答。語音先轉為文字，可修改再交卷；完整建議及相符的 Yes, you should. / No, you shouldn’t. 簡答均接受。錯誤的肯定／否定方向不接受。另有十段完整對話示範錄音。
+
+批改接受 should not、shouldn’t、大小寫、彎引號及常見標點差異；不接受 should eats、should to eat、should eating 或 should ate。三組各含五題肯定及五題否定情境，每次開始洗牌一次，待交練習恢復原題序。十題全對 2 分、6–9 題 1 分、少於 6 題 0 分，同一練習每日只補進步差額，與其餘自學練習共用每日 10 分。
+
+語音與原有詞彙朗讀共用麥克風管理，開始錄音會暫停示範音訊；停止、切題或離開會停止麥克風及清除暫存錄音。對話錄音期間會暫停切題及交卷，避免把尚未完成的語音誤交。此功能核對文字內容，不是發音評分。無語音辨識／未允許麥克風時，對話題仍可打字作答；原有詞彙朗讀的「答對才解鎖」維持不變。真人聲音需在使用者的 Chrome／Edge 及麥克風實機驗收。
+
+圖片由 image_gen 原創生成，沒有使用真實學生照片；檔案及最終 prompt 見 public/healthy-grammar/ASSET-NOTES.md。題庫為 scripts/healthy-grammar-bank.mjs，不在瀏覽器匯入答案。
+
+npm run test:study:should 有 76 項離線題庫／批改／媒體檢查；設定私密 TEST_CREDENTIALS_FILE 可加上 API 檢查，共 105 項。HTTP 只為 7A 的虛構學生交卷；真實班級只讀清單及拒絕跨級請求。tests/should-grammar-transactions.sql 以完整回滾驗證門檻、動詞原形、回答變體、洗牌恢復、答案隱藏、身份及年級隔離、重試和共享每日上限。
+
+此版本的新增 migration 先將新三組設為 inactive，待前端發佈及驗證後才在後台執行以下啟用動作，以免舊版前端先顯示尚未支援的格式。fresh schema.sql 已包含啟用的完整版本。
+
+```sql
+UPDATE public.spark_study_exercises
+SET active=true WHERE profile->>'unitId'='healthy-grammar';
+```
+
 ## 開發
 
 Node.js 24：
@@ -163,7 +186,7 @@ TEST_CREDENTIALS_FILE=/absolute/private/credentials.json npm run test:study:cook
 
 自學的 25 項 API 測試涵蓋九組題庫、動詞與時間提示詞雙重批改、0 / 1 / 2 分門檻、香港日期、進步補差額、交卷重試、並行每日上限、達上限繼續練習、身份隔離及流水對帳。另有 12 項 P3 測試核對三組批改、級別紀錄、進步補差額及跨 P3／P5 共用每日額度。只使用原有 7A 虛構學生。`scripts/english-tense-bank.mjs` 及 `scripts/p3-tense-bank.mjs` 是資料庫種子及測試參照，不可在瀏覽器程式中匯入。
 
-練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、五組校園活動、四組序數／日曆及一組日期介詞，共 13 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，及四組 Ch.6 Healthy Eating，共 16 組。School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 29 組，這三個單元只保留 P3 版本。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
+練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、五組校園活動、四組序數／日曆及一組日期介詞，共 13 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，及四組 Ch.6 Healthy Eating 詞彙、三組 should / shouldn’t 文法，共 19 組。School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 32 組，這三個單元只保留 P3 版本。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
 
 `npm run test:study:grades` 需設定同一私密 credentials 檔，10 項 API 檢查使用 3B／5Blue 的唯讀清單及被拒絕的跨級請求，不新增真實學生練習。`tests/study-grade-access.sql` 只暫時調整虛構學生 student-02，32 項檢查涵蓋全部班級、轉班待交、跨級重試、後台權限及無副作用；全部異動回滾。
 

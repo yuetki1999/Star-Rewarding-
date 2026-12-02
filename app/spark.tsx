@@ -624,6 +624,11 @@ export default function Spark() {
                     "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · 圖片提示填空",
                     "p5-bk5a-ch5-listen": "BK 5A Ch.5 · 聆聽句子填詞",
                     "p5-bk5a-ch6-catch": "Ch.6 健康飲食 · 接食物遊戲",
+                    "p5-bk5a-ch6-should-choice":
+                      "Ch.6 健康建議 · 選 should / shouldn’t",
+                    "p5-bk5a-ch6-should-verbs": "Ch.6 健康建議 · 動詞原形",
+                    "p5-bk5a-ch6-should-conversation":
+                      "Ch.6 健康建議 · 對話回答",
                     "p5-bk5a-ch6-speak": "Ch.6 健康飲食 · 錄音朗讀",
                     "p5-bk5a-ch6-cloze": "Ch.6 健康飲食 · 圖片句子填空",
                     "p5-bk5a-ch6-listen": "Ch.6 健康飲食 · 聽句子串字",
@@ -642,6 +647,12 @@ export default function Spark() {
                 (
                   {
                     "p5-bk5a-grammar-quantifiers": "BK 5A · Quantifiers",
+                    "p5-bk5a-ch6-should-choice":
+                      "Ch.6 Healthy Eating · Choose should / shouldn’t",
+                    "p5-bk5a-ch6-should-verbs":
+                      "Ch.6 Healthy Eating · Should + base verb",
+                    "p5-bk5a-ch6-should-conversation":
+                      "Ch.6 Healthy Eating · Advice conversations",
                     "p5-bk5a-grammar-sequence": "BK 5A · Adverbs of sequence",
                     "p5-bk5a-ch5-match": "BK 5A Ch.5 · Read and match",
                     "p5-bk5a-ch5-spell": "BK 5A Ch.5 · Photo and spelling",

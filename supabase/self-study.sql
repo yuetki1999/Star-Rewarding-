@@ -66,6 +66,14 @@ $$;
 REVOKE ALL ON FUNCTION public.spark_healthy_state(public.spark_study_attempts) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.spark_healthy_state(public.spark_study_attempts) TO service_role;
 
+-- Chapter 6 advice: match grammar while ignoring punctuation/case and expanding the negative form.
+CREATE OR REPLACE FUNCTION public.spark_should_normalize(p_text text) RETURNS text
+LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT regexp_replace(regexp_replace(btrim(regexp_replace(lower(replace(replace(replace(p_text,'’',''''),'‘',''''),'`','''')),'[.,!?;:]',' ','g')),'\s+',' ','g'),'\mshould not\M','shouldn''t','g');
+$$;
+REVOKE ALL ON FUNCTION public.spark_should_normalize(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.spark_should_normalize(text) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.spark_study_api(p_student text,p_body jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE
  action text:=p_body->>'action'; ex public.spark_study_exercises%ROWTYPE; a public.spark_study_attempts%ROWTYPE;
@@ -134,6 +142,8 @@ BEGIN
      END IF;
      snapshot:=snapshot||jsonb_build_array(item);
     END LOOP;
+   ELSIF ex.profile->>'unitId'='healthy-grammar' THEN
+    SELECT jsonb_agg(value ORDER BY random()) INTO snapshot FROM jsonb_array_elements(ex.questions);
    ELSIF ex.profile->>'family'='grammar' AND ex.profile->>'format'='prepositions' THEN
     SELECT jsonb_agg(value ORDER BY random()) INTO snapshot FROM jsonb_array_elements(ex.questions);
    ELSIF ex.profile->>'family'='grammar' THEN
@@ -198,7 +208,12 @@ BEGIN
      answer_norm:=lower(btrim(q->>'answerText'));
      answer_norm:=replace(replace(replace(answer_norm,'’',''''),'‘',''''),'‘','''');
      answer_norm:=regexp_replace(answer_norm,'\s+',' ','g');
-     IF response_text=answer_norm
+     IF a.exercise_profile->>'unitId'='healthy-grammar' THEN
+      IF public.spark_should_normalize(response_text)=public.spark_should_normalize(q->>'answerText')
+       OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(coalesce(q->'acceptedAnswers','[]'::jsonb)) v WHERE public.spark_should_normalize(v)=public.spark_should_normalize(response_text)) THEN
+       correct_count:=correct_count+1;
+      END IF;
+     ELSIF response_text=answer_norm
         OR replace(response_text,'-',' ')=replace(answer_norm,'-',' ')
         OR (q->'acceptedAnswers') ? response_text
         OR (q->'acceptedAnswers') ? replace(response_text,'-',' ') THEN
