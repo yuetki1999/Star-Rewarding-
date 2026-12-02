@@ -25,9 +25,9 @@ function check(v, label) {
 }
 // Existing class accounts are only read; rejected requests create no practice or points.
 for (const [classId, level, count, forbidden] of [
-  ["3B", "P3", 13, "p5-simple-present"],
+  ["3B", "P3", 17, "p5-simple-present"],
   ["5Blue", "P5", 19, "p3-simple-present"],
-  ["7A", null, 32, null],
+  ["7A", null, 36, null],
 ]) {
   const u = creds.find((c) => c.class === classId && c.role === "student");
   assert.ok(u);

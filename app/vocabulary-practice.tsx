@@ -25,6 +25,7 @@ import {
   type CalendarCue,
 } from "./study-media";
 import "./vocabulary.css";
+import { AnimalPhoto } from "./animal-photo";
 
 type Lang = "zh" | "en";
 
@@ -107,7 +108,9 @@ export function CookingPhoto({
     <div
       role="img"
       aria-label={
-        label ?? cookingPhotos[index]?.[lang === "zh" ? 0 : 1] ?? "Cooking photo"
+        label ??
+        cookingPhotos[index]?.[lang === "zh" ? 0 : 1] ??
+        "Cooking photo"
       }
       className="cooking-photo"
       data-photo={index}
@@ -129,10 +132,24 @@ type UnitMeta = {
   blurbEn: string;
   sticker: string;
   icon: typeof BookOpen;
-  preview: "cooking" | "events" | "numerals" | "calendar";
+  preview: "cooking" | "events" | "numerals" | "calendar" | "animals";
 };
 
 const UNIT_META: Record<string, UnitMeta> = {
+  "animal-world": {
+    id: "animal-world",
+    className: "unit-animals",
+    eyebrow: "P3 · BK 3A · CHAPTER 6",
+    titleZh: "Animal World 動物世界",
+    titleEn: "Animal World",
+    blurbZh:
+      "13 個動物朋友，4 種學習冒險。每次抽選 10 題，認識牠們、捕捉牠們，再聽聽牠們的故事。",
+    blurbEn:
+      "13 animal friends. Four learning adventures. Meet, match, catch and spell — ten questions each time.",
+    sticker: "WILD\nFRIENDS ✦",
+    icon: Sparkles,
+    preview: "animals",
+  },
   "bk5a-ch5": {
     id: "bk5a-ch5",
     className: "",
@@ -164,7 +181,8 @@ const UNIT_META: Record<string, UnitMeta> = {
     eyebrow: "ORDINAL NUMBERS · 1ST–31ST",
     titleZh: "序數詞 1st–31st",
     titleEn: "Ordinal Numbers",
-    blurbZh: "學習 first 到 thirty-first。看日曆、聽句子，練習特別容易錯的拼法。",
+    blurbZh:
+      "學習 first 到 thirty-first。看日曆、聽句子，練習特別容易錯的拼法。",
     blurbEn:
       "Learn first to thirty-first. Use calendars and listening, and watch the tricky spellings.",
     sticker: "1st–31st\nORDINALS ✦",
@@ -177,7 +195,8 @@ const UNIT_META: Record<string, UnitMeta> = {
     eyebrow: "DATES & PREPOSITIONS",
     titleZh: "日期介詞 on / from / to / of",
     titleEn: "Date prepositions",
-    blurbZh: "用 on、of、from、to 說出日期和時間，例如 Fun Day 和 English Camp。",
+    blurbZh:
+      "用 on、of、from、to 說出日期和時間，例如 Fun Day 和 English Camp。",
     blurbEn:
       "Use on, of, from and to with dates and times, including Fun Day and English Camp.",
     sticker: "ON FROM\nTO OF ✦",
@@ -211,6 +230,7 @@ export function VocabularyUnit({
   const Icon = unit.icon;
   const icons: Record<string, typeof BookOpen> = {
     match: BookOpen,
+    catch: Sparkles,
     spell: Camera,
     cloze: Pencil,
     listen: Headphones,
@@ -237,14 +257,14 @@ export function VocabularyUnit({
         <span className="cooking-sticker">{unit.sticker}</span>
       </div>
       <div className="cooking-unit-photos" aria-hidden="true">
+        {unit.preview === "animals" &&
+          [2, 7, 10].map((i) => <AnimalPhoto key={i} index={i} />)}
         {unit.preview === "cooking" &&
           [0, 1, 4].map((i) => <CookingPhoto key={i} index={i} />)}
         {unit.preview === "events" &&
           [0, 1, 4].map((i) => <EventPhoto key={i} index={i} />)}
         {unit.preview === "numerals" &&
-          ["1st", "21st", "31st"].map((n) => (
-            <NumeralTile key={n} value={n} />
-          ))}
+          ["1st", "21st", "31st"].map((n) => <NumeralTile key={n} value={n} />)}
         {unit.preview === "calendar" && (
           <MonthCalendar
             lang={lang}
@@ -312,7 +332,12 @@ function QuestionVisual({
     );
   }
   if (hidePicture) return null;
-  if (question.calendar && (format.startsWith("calendar") || unitId === "prepositions")) {
+  if (unitId === "animal-world")
+    return <AnimalPhoto index={question.photo} label={question.answerText} />;
+  if (
+    question.calendar &&
+    (format.startsWith("calendar") || unitId === "prepositions")
+  ) {
     return <MonthCalendar calendar={question.calendar} lang={lang} />;
   }
   if (unitId === "ordinal-numbers" || question.numeral) {
@@ -391,7 +416,8 @@ export default function VocabularyPractice({
   const locked = busy || loading,
     frozen = locked || !!submission.current,
     matching = attempt.format === "match",
-    listening = attempt.format === "listen" || attempt.format === "listen-choose",
+    listening =
+      attempt.format === "listen" || attempt.format === "listen-choose",
     choosing =
       attempt.format === "listen-choose" ||
       attempt.format === "calendar-choose" ||
@@ -462,7 +488,8 @@ export default function VocabularyPractice({
       if (
         r?.studyResult &&
         (r.studyResult.family === "vocabulary" ||
-          ("format" in r.studyResult && r.studyResult.format === "prepositions"))
+          ("format" in r.studyResult &&
+            r.studyResult.format === "prepositions"))
       ) {
         setResult(r.studyResult as VocabularyResult);
         submission.current = null;
@@ -491,7 +518,8 @@ export default function VocabularyPractice({
       if (
         r?.studyAttempt &&
         (r.studyAttempt.family === "vocabulary" ||
-          ("format" in r.studyAttempt && r.studyAttempt.format === "prepositions"))
+          ("format" in r.studyAttempt &&
+            r.studyAttempt.format === "prepositions"))
       ) {
         const next = r.studyAttempt as VocabularyAttempt;
         setAttempt(next);
@@ -512,7 +540,7 @@ export default function VocabularyPractice({
   const choiceBank =
     current.options && current.options.length
       ? current.options
-      : attempt.wordBank ?? [];
+      : (attempt.wordBank ?? []);
 
   function headingForFormat() {
     if (prepositions)
@@ -530,9 +558,14 @@ export default function VocabularyPractice({
         "Read the calendar and spell the ordinal number.",
       );
     if (attempt.format === "clues")
-      return t("讀提示，拼出校園活動名稱。", "Read the clue and spell the school event.");
+      return t(
+        "讀提示，拼出校園活動名稱。",
+        "Read the clue and spell the school event.",
+      );
     if (listening)
-      return t("聽到哪個 cooking verb？", "Which cooking verb did you hear?");
+      return attempt.unitId === "animal-world"
+        ? t("聽句子，拼出動物名稱。", "Listen and spell the animal name.")
+        : t("聽到哪個 cooking verb？", "Which cooking verb did you hear?");
     if (attempt.format === "spell")
       return t("看圖，拼出單字。", "Look and spell the word.");
     return t("讀句子，填入單字。", "Read and complete the sentence.");
@@ -654,7 +687,11 @@ export default function VocabularyPractice({
                                 return (
                                   acc +
                                   part +
-                                  (n < arr.length - 1 ? bits[n] ?? q.answerText ?? "" : "")
+                                  (n < arr.length - 1
+                                    ? (q.blanks ?? 1) > 1
+                                      ? (bits[n] ?? "")
+                                      : (q.answerText ?? "")
+                                    : "")
                                 );
                               }, "")
                           : q.prompt}
@@ -737,7 +774,11 @@ export default function VocabularyPractice({
                       `Item ${i + 1}, ${answers[i] || "not matched"}`,
                     )}
                   >
-                    <QuestionVisual attempt={attempt} question={q} lang={lang} />
+                    <QuestionVisual
+                      attempt={attempt}
+                      question={q}
+                      lang={lang}
+                    />
                     <span>
                       <small>{String(i + 1).padStart(2, "0")}</small>
                       <strong>
@@ -821,21 +862,19 @@ export default function VocabularyPractice({
                             </p>
                           )}
                           <div className="prep-options" role="group">
-                            {(current.options ?? ["on", "from", "to", "of"]).map(
-                              (w) => (
-                                <button
-                                  key={w}
-                                  type="button"
-                                  disabled={frozen}
-                                  className={value === w ? "selected" : ""}
-                                  onClick={() =>
-                                    pickPreposition(blankIndex, w)
-                                  }
-                                >
-                                  {w}
-                                </button>
-                              ),
-                            )}
+                            {(
+                              current.options ?? ["on", "from", "to", "of"]
+                            ).map((w) => (
+                              <button
+                                key={w}
+                                type="button"
+                                disabled={frozen}
+                                className={value === w ? "selected" : ""}
+                                onClick={() => pickPreposition(blankIndex, w)}
+                              >
+                                {w}
+                              </button>
+                            ))}
                           </div>
                         </div>
                       ))}

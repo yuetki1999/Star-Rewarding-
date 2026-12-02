@@ -132,6 +132,20 @@ P5 學生在自學園地可做四款新練習；7A 虛構測試班亦可測試�
 
 npm run test:study:healthy 驗證媒體、碰撞、計時邊界；加上私密 TEST_CREDENTIALS_FILE 可跑 122 項 HTTP／媒體檢查。只為 7A 的虛構學生新增練習；真實 3B／5Blue 只讀清單及拒絕跨級請求。tests/healthy-eating-transactions.sql 以可回滾測試驗證 0／1／2 分、進步補差額、十題抽選、恢復題序、朗讀逐題解鎖、60 秒及每輪時間、記錄防覆寫、重試、身份隔離及全園地每日上限；全部測試資料回滾。瀏覽器測試涵蓋遊戲、鍵盤／搖桿、圖片填空、聽句子播放及手機排版；真人聲音辨識仍需在使用者的 Chrome／Edge 和麥克風上驗收。
 
+## P3 · BK3A Ch.6 Animal World
+
+新增四組各 10 題的動物詞彙練習：圖片配對、動物捕捉遊戲、看圖句子填空、聽句子串字。題庫共 13 個動物：turtle、shark、giraffe、dolphin、flamingo、gorilla、rhino、giant panda、peacock、camel，以及手寫補充的 woodpecker、llama、whale。每次新練習從 13 題抽選 10 題，並打亂次序；未完成的練習保持原有題目及選項。串字忽略大小寫和首尾空格，rhino 亦接受 rhinoceros；giant panda 須輸入兩個字。
+
+捕捉遊戲每題顯示一個英文目標及五隻移動的動物，學生按正確動物捕捉。沒有時間限制，可暫停移動、使用 Tab／Enter 或略過；尊重瀏覽器減少動畫設定。伺服器只保存每題第一次捕捉，拒絕跳題、改選或越權操作，離開後可續做。交卷只根據已儲存的捕捉結果批改，忽略客戶端答案和分數；答案在交卷後公布。
+
+13 段英語句子錄音支援重播和 0.75× 慢速。動物插圖為內置 image_gen 生成的原創圖集，錄音由 Windows Microsoft Zira Desktop 合成，完整提示詞及來源見 `public/animal-world/ASSET-NOTES.md`。媒體在網站內提供，學生不用 ChatGPT 帳戶或 API key。
+
+每組 0–5 題正確得 0 分，6–9 題得 1 分，全對得 2 分；同一練習每日只補進步差額，與全園地共用香港時間每日 10 分上限。只向 P3 及虛構 7A 測試班開放，P5 即使直接傳入練習 ID 亦被後台拒絕。
+
+`npm run test:study:animals` 有 116 項離線題庫／媒體檢查；設定私密 TEST_CREDENTIALS_FILE 可加上唯讀／拒絕跨級 API 檢查。`tests/animal-world-transactions.sql` 使用臨時學生完整驗證四種模式、抽題恢復、答案隱藏、0／1／2 分、遊戲進度不可改寫、年級及身份隔離、重試及每日上限，全部回滾。
+
+升級時先套用 `20261202145737_animal_world_vocabulary.sql`（新題庫暫為 inactive），待相容的 `/docs` 前端部署完成後，執行 `UPDATE public.spark_study_exercises SET active=true WHERE profile->>'unitId'='animal-world';`。此分段步驟避免已開啟的舊版載入尚未支援的遊戲。全新安裝的 `supabase/schema.sql` 已含啟用的題庫。
+
 ## P5 · Ch.6 Healthy Eating · Should / shouldn’t
 
 新增三組文法練習，每組 10 題，僅向 P5 及原有 7A 虛構測試班開放：
@@ -186,7 +200,7 @@ TEST_CREDENTIALS_FILE=/absolute/private/credentials.json npm run test:study:cook
 
 自學的 25 項 API 測試涵蓋九組題庫、動詞與時間提示詞雙重批改、0 / 1 / 2 分門檻、香港日期、進步補差額、交卷重試、並行每日上限、達上限繼續練習、身份隔離及流水對帳。另有 12 項 P3 測試核對三組批改、級別紀錄、進步補差額及跨 P3／P5 共用每日額度。只使用原有 7A 虛構學生。`scripts/english-tense-bank.mjs` 及 `scripts/p3-tense-bank.mjs` 是資料庫種子及測試參照，不可在瀏覽器程式中匯入。
 
-練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、五組校園活動、四組序數／日曆及一組日期介詞，共 13 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，及四組 Ch.6 Healthy Eating 詞彙、三組 should / shouldn’t 文法，共 19 組。School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 32 組，這三個單元只保留 P3 版本。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
+練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、四組 Animal World、五組校園活動、四組序數／日曆及一組日期介詞，共 17 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，及四組 Ch.6 Healthy Eating 詞彙、三組 should / shouldn’t 文法，共 19 組。Animal World、School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 36 組。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
 
 `npm run test:study:grades` 需設定同一私密 credentials 檔，10 項 API 檢查使用 3B／5Blue 的唯讀清單及被拒絕的跨級請求，不新增真實學生練習。`tests/study-grade-access.sql` 只暫時調整虛構學生 student-02，32 項檢查涵蓋全部班級、轉班待交、跨級重試、後台權限及無副作用；全部異動回滾。
 

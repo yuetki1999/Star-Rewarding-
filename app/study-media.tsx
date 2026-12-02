@@ -224,6 +224,7 @@ export function answersMatch(
 }
 
 export function audioFolder(unitId?: string) {
+  if (unitId === "animal-world") return "animal-world";
   if (unitId === "school-events") return "school-events";
   if (unitId === "ordinal-numbers") return "ordinals";
   return "cooking";

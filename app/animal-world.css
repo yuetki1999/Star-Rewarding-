@@ -1,0 +1,212 @@
+.animal-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+  border-radius: 20px;
+  background-color: #faf8ee;
+}
+.unit-animals {
+  background: linear-gradient(125deg, #e6faee, #fff8db 55%, #f2e8ff);
+  border-color: #bee8d0;
+}
+.unit-animals .cooking-sticker {
+  background: #c8f2df;
+  color: #247a62;
+  transform: rotate(5deg);
+}
+.animal-game {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.animal-game-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 25px 0 18px;
+}
+.animal-game-title h2 {
+  margin: 7px 0;
+}
+.animal-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 24px;
+  background: #fff;
+  border: 2px solid #dac5f4;
+  border-radius: 24px;
+  margin: 20px 0 14px;
+}
+.animal-target strong {
+  font-size: clamp(28px, 5vw, 44px);
+  color: #6944a0;
+  display: block;
+}
+.animal-target small {
+  display: block;
+  color: #806d9e;
+  margin-bottom: 3px;
+}
+.animal-arena {
+  position: relative;
+  isolation: isolate;
+  height: 480px;
+  overflow: hidden;
+  background: linear-gradient(
+    #d9f3ff 0%,
+    #f0fbf4 55%,
+    #caf0c9 56%,
+    #e2f4bf 100%
+  );
+  border: 2px solid #bce2ce;
+  border-radius: 28px;
+}
+.animal-arena::before {
+  content: "☁  ☀  ☁";
+  position: absolute;
+  top: 8px;
+  left: 8%;
+  letter-spacing: 35px;
+  color: #fff;
+  font-size: 34px;
+  opacity: 0.85;
+}
+.animal-arena::after {
+  content: "✿  ❀  ✿";
+  position: absolute;
+  bottom: 3px;
+  right: 5%;
+  color: #e9a1c9;
+  font-size: 27px;
+  letter-spacing: 20px;
+  z-index: -1;
+}
+.animal-runner {
+  position: absolute;
+  left: 0;
+  width: 140px;
+  padding: 4px;
+  border: 2px solid #ffffffd9;
+  border-radius: 24px;
+  background: #ffffffce;
+  box-shadow: 0 7px 0 #4a9a6820;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: animal-cross var(--travel, 12s) linear infinite alternate;
+  animation-delay: var(--delay, 0s);
+}
+.animal-runner .animal-photo {
+  border-radius: 18px;
+}
+.animal-runner:focus-visible {
+  outline: 4px solid #8955d3;
+  outline-offset: 4px;
+  animation-play-state: paused;
+  z-index: 2;
+}
+.animal-runner:hover {
+  border-color: #ae78e7;
+}
+.animal-runner:disabled {
+  cursor: wait;
+}
+.animal-arena.paused .animal-runner,
+.animal-arena.saving .animal-runner {
+  animation-play-state: paused;
+}
+@keyframes animal-cross {
+  from {
+    left: 2%;
+  }
+  to {
+    left: calc(98% - 140px);
+  }
+}
+.animal-game-tools {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  align-items: center;
+}
+.animal-game-tools p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+  font-size: 14px;
+  color: #78658c;
+}
+.animal-game-notice {
+  padding: 14px 18px;
+  background: #fff4cc;
+  border-radius: 16px;
+  margin: 14px 0;
+}
+.animal-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.animal-result-card {
+  background: white;
+  border: 1px solid #e6daf5;
+  border-radius: 20px;
+  padding: 12px;
+}
+.animal-result-card strong {
+  display: block;
+  margin: 8px 0;
+  color: #584171;
+}
+.animal-result-card small {
+  color: #887799;
+}
+.animal-results-heading {
+  padding: 25px;
+  border-radius: 24px;
+  background: linear-gradient(120deg, #efe4ff, #fff5cc);
+  display: flex;
+  gap: 25px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.animal-results-heading strong {
+  font-size: 30px;
+  color: #7750aa;
+}
+.animal-results-heading h3 {
+  margin: 0 0 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animal-runner {
+    animation: none;
+    left: var(--rest, 5%);
+  }
+}
+@media (max-width: 600px) {
+  .animal-arena {
+    height: 450px;
+  }
+  .animal-runner {
+    width: 110px;
+    border-radius: 20px;
+  }
+  @keyframes animal-cross {
+    from {
+      left: 2%;
+    }
+    to {
+      left: calc(98% - 110px);
+    }
+  }
+  .animal-target {
+    padding: 15px;
+  }
+}

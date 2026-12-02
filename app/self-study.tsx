@@ -14,6 +14,7 @@ import {
   Trophy,
 } from "lucide-react";
 import "./self-study.css";
+import AnimalCatch, { type AnimalAttempt } from "./animal-catch";
 import ShouldPractice, {
   ShouldUnit,
   type ShouldAttempt,
@@ -115,6 +116,7 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const [vocabulary, setVocabulary] = useState<VocabularyAttempt | null>(null);
   const [healthy, setHealthy] = useState<HealthyAttempt | null>(null);
+  const [animal, setAnimal] = useState<AnimalAttempt | null>(null);
   const [shouldPractice, setShouldPractice] = useState<ShouldAttempt | null>(
     null,
   );
@@ -193,6 +195,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
           return;
         }
         if (a.family === "vocabulary") {
+          if (a.unitId === "animal-world" && a.format === "catch") {
+            setAnimal(a as AnimalAttempt);
+            setAttempt(null);
+            setResult(null);
+            return;
+          }
           if (a.unitId === "healthy-eating") {
             setHealthy(a as HealthyAttempt);
             setAttempt(null);
@@ -277,6 +285,22 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
       )}
     </p>
   );
+  if (animal)
+    return (
+      <AnimalCatch
+        key={animal.id}
+        initialAttempt={animal}
+        lang={lang}
+        busy={busy}
+        dailyPoints={summary.dailyPoints}
+        action={action}
+        onBack={() => {
+          setAnimal(null);
+          focusHeading();
+        }}
+        onRetry={(id) => void start(id)}
+      />
+    );
   if (shouldPractice)
     return (
       <ShouldPractice
@@ -450,10 +474,10 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 <p>
                   {t(
                     selectedLevel === "P3"
-                      ? `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、校園活動、日曆及介詞`
+                      ? `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、動物、校園活動、日曆及介詞`
                       : `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、詞彙及文法，逐步進階`,
                     selectedLevel === "P3"
-                      ? `${selectedLevel} · ${visibleExercises.length} exercises · Tenses, school events, calendars and prepositions`
+                      ? `${selectedLevel} · ${visibleExercises.length} exercises · Tenses, animals, school events, calendars and prepositions`
                       : `${selectedLevel} · ${visibleExercises.length} exercises · Explore tenses, vocabulary and grammar`,
                   )}
                 </p>
@@ -513,6 +537,14 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 e.family === "vocabulary" &&
                 (e.unitId === "bk5a-ch5" ||
                   (!e.unitId && e.unit === "BK 5A · Ch.5")),
+            )}
+            lang={lang}
+            busy={locked}
+            onStart={(id) => void start(id)}
+          />
+          <VocabularyUnit
+            exercises={visibleExercises.filter(
+              (e) => e.unitId === "animal-world",
             )}
             lang={lang}
             busy={locked}

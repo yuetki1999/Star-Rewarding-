@@ -1,6 +1,6 @@
 -- Private question bank and permanent practice history. Only the server role can access these.
 CREATE TABLE public.spark_study_exercises (
- id text PRIMARY KEY, profile jsonb NOT NULL, questions jsonb NOT NULL CHECK(jsonb_array_length(questions) IN (5,8,10,24)),
+ id text PRIMARY KEY, profile jsonb NOT NULL, questions jsonb NOT NULL CHECK(jsonb_array_length(questions) IN (5,8,10,13,24)),
  sort_order integer NOT NULL UNIQUE, active boolean NOT NULL DEFAULT true
 );
 CREATE TABLE public.spark_study_attempts (
@@ -87,6 +87,31 @@ BEGIN
  IF action IN ('study_game_begin','study_game_round','study_speak') THEN
   SELECT * INTO a FROM public.spark_study_attempts WHERE id=p_body->>'attemptId' AND student_id=p_student FOR UPDATE;
   IF a.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_ATTEMPT','__http',404); END IF;
+  -- Animal Catch: sequential first-choice records, resumed without reshuffling.
+  IF a.exercise_profile->>'unitId'='animal-world' AND action IN ('study_game_begin','study_game_round') THEN
+   IF a.exercise_profile->>'format' IS DISTINCT FROM 'catch'
+    OR NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false)
+    OR NOT EXISTS(SELECT 1 FROM public.spark_study_exercises e WHERE e.id=a.exercise_id AND e.active)
+    THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+   IF a.submitted_at IS NOT NULL THEN RETURN jsonb_build_object('error','REQUEST_CONFLICT','__http',409); END IF;
+   IF action='study_game_begin' THEN
+    IF NOT(a.progress ? 'gameStartedAt') THEN
+     UPDATE public.spark_study_attempts SET progress=jsonb_build_object('gameStartedAt',clock_timestamp(),'rounds','{}'::jsonb) WHERE id=a.id RETURNING * INTO a;
+    END IF;
+   ELSE
+    IF NOT(a.progress ? 'gameStartedAt') OR coalesce(p_body->>'round','') !~ '^[0-9]$'
+     OR coalesce(p_body->>'photo','') !~ '^(-1|[0-9]|1[0-2])$' THEN RETURN jsonb_build_object('error','INVALID_GAME_ROUND','__http',400); END IF;
+    round_no:=(p_body->>'round')::integer; photo_no:=(p_body->>'photo')::integer;
+    IF photo_no<>-1 AND NOT(a.questions->round_no->'choices') @> to_jsonb(photo_no) THEN RETURN jsonb_build_object('error','INVALID_GAME_ROUND','__http',400); END IF;
+    IF (a.progress->'rounds') ? round_no::text THEN
+     IF (a.progress->'rounds'->>round_no::text)::integer<>photo_no THEN RETURN jsonb_build_object('error','REQUEST_CONFLICT','__http',409); END IF;
+    ELSE
+     IF round_no<>(SELECT count(*) FROM jsonb_object_keys(a.progress->'rounds')) THEN RETURN jsonb_build_object('error','INVALID_GAME_ROUND','__http',409); END IF;
+     UPDATE public.spark_study_attempts SET progress=jsonb_set(progress,'{rounds}',(progress->'rounds')||jsonb_build_object(round_no::text,photo_no)) WHERE id=a.id RETURNING * INTO a;
+    END IF;
+   END IF;
+   RETURN jsonb_build_object('healthyState',public.spark_healthy_state(a));
+  END IF;
   IF a.exercise_profile->>'unitId' IS DISTINCT FROM 'healthy-eating'
    OR NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false)
    OR NOT EXISTS(SELECT 1 FROM public.spark_study_exercises e WHERE e.id=a.exercise_id AND e.active)
@@ -134,7 +159,7 @@ BEGIN
   IF NOT ex.active OR NOT coalesce((ex.profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
   SELECT * INTO a FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=ex.id AND submitted_at IS NULL;
   IF a.id IS NULL THEN
-   IF ex.profile->>'unitId'='healthy-eating' THEN
+   IF ex.profile->>'unitId' IN ('healthy-eating','animal-world') THEN
     FOR item IN SELECT value FROM jsonb_array_elements(ex.questions) ORDER BY random() LIMIT 10 LOOP
      IF item ? 'choices' THEN
       SELECT jsonb_agg(value ORDER BY random()) INTO options FROM jsonb_array_elements(item->'choices');
@@ -169,13 +194,20 @@ BEGIN
      VALUES(gen_random_uuid()::text,p_student,ex.id,ex.profile,snapshot) RETURNING * INTO a;
   END IF;
   RETURN jsonb_build_object('studyAttempt',a.exercise_profile||jsonb_build_object('id',a.id,'exerciseId',a.exercise_id,
-   'questions',(SELECT jsonb_agg(value-'answer'-'indicator'-'acceptedAnswers'-'answerText'-'transcript'-'explanationZh'-'explanationEn' ORDER BY ordinality) FROM jsonb_array_elements(a.questions) WITH ORDINALITY))||CASE WHEN a.exercise_profile->>'format' IN ('match','cloze','listen-choose') THEN jsonb_build_object('wordBank',(SELECT jsonb_agg(qv->>'answerText' ORDER BY qv->>'answerText') FROM jsonb_array_elements(a.questions) qv)) ELSE '{}'::jsonb END||CASE WHEN a.exercise_profile->>'unitId'='healthy-eating' THEN jsonb_build_object('healthyState',public.spark_healthy_state(a)) ELSE '{}'::jsonb END);
+   'questions',(SELECT jsonb_agg(value-'answer'-'indicator'-'acceptedAnswers'-'answerText'-'transcript'-'explanationZh'-'explanationEn' ORDER BY ordinality) FROM jsonb_array_elements(a.questions) WITH ORDINALITY))||CASE WHEN a.exercise_profile->>'format' IN ('match','cloze','listen-choose') THEN jsonb_build_object('wordBank',(SELECT jsonb_agg(qv->>'answerText' ORDER BY qv->>'answerText') FROM jsonb_array_elements(a.questions) qv)) ELSE '{}'::jsonb END||CASE WHEN a.exercise_profile->>'unitId' IN ('healthy-eating','animal-world') THEN jsonb_build_object('healthyState',public.spark_healthy_state(a)) ELSE '{}'::jsonb END);
  ELSIF action='study_submit' THEN
   SELECT * INTO a FROM public.spark_study_attempts WHERE id=p_body->>'attemptId' AND student_id=p_student FOR UPDATE;
   IF a.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_ATTEMPT','__http',404); END IF;
   IF NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false)
    OR NOT EXISTS(SELECT 1 FROM public.spark_study_exercises current_ex WHERE current_ex.id=a.exercise_id AND current_ex.active) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
 
+  IF a.exercise_profile->>'unitId'='animal-world' AND a.exercise_profile->>'format'='catch' THEN
+   IF NOT(a.progress ? 'gameStartedAt') OR (SELECT count(*) FROM jsonb_object_keys(coalesce(a.progress->'rounds','{}'::jsonb)))<>jsonb_array_length(a.questions)
+    THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+   SELECT jsonb_agg(jsonb_build_object('text',CASE WHEN (a.progress->'rounds'->>((ord-1)::text))::integer=(qv->>'photo')::integer THEN qv->>'answerText' ELSE '__miss__' END) ORDER BY ord)
+    INTO chosen FROM jsonb_array_elements(a.questions) WITH ORDINALITY t(qv,ord);
+   p_body:=jsonb_set(p_body,'{answers}',chosen);
+  END IF;
   IF a.exercise_profile->>'unitId'='healthy-eating' THEN
    IF a.exercise_profile->>'format'='catch' THEN
     IF NOT(a.progress ? 'gameStartedAt') OR clock_timestamp()<(a.progress->>'gameStartedAt')::timestamptz+interval '60 seconds'

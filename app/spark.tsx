@@ -623,6 +623,11 @@ export default function Spark() {
                     "p5-bk5a-ch5-spell": "BK 5A Ch.5 · 看圖串字",
                     "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · 圖片提示填空",
                     "p5-bk5a-ch5-listen": "BK 5A Ch.5 · 聆聽句子填詞",
+                    "p3-bk3a-ch6-animal-match": "P3 Ch.6 動物世界 · 圖片配對",
+                    "p3-bk3a-ch6-animal-catch": "P3 Ch.6 動物世界 · 捕捉遊戲",
+                    "p3-bk3a-ch6-animal-cloze": "P3 Ch.6 動物世界 · 句子填空",
+                    "p3-bk3a-ch6-animal-listen":
+                      "P3 Ch.6 動物世界 · 聽句子串字",
                     "p5-bk5a-ch6-catch": "Ch.6 健康飲食 · 接食物遊戲",
                     "p5-bk5a-ch6-should-choice":
                       "Ch.6 健康建議 · 選 should / shouldn’t",
@@ -658,6 +663,14 @@ export default function Spark() {
                     "p5-bk5a-ch5-spell": "BK 5A Ch.5 · Photo and spelling",
                     "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · Picture-aided blanks",
                     "p5-bk5a-ch5-listen": "BK 5A Ch.5 · Listen and fill",
+                    "p3-bk3a-ch6-animal-match":
+                      "P3 Animal World · Picture match",
+                    "p3-bk3a-ch6-animal-catch":
+                      "P3 Animal World · Animal Catch",
+                    "p3-bk3a-ch6-animal-cloze":
+                      "P3 Animal World · Sentence gaps",
+                    "p3-bk3a-ch6-animal-listen":
+                      "P3 Animal World · Listen & spell",
                     "p5-bk5a-ch6-catch":
                       "Ch.6 Healthy Eating · Food from the sky",
                     "p5-bk5a-ch6-speak":
