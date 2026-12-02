@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { schoolEvents, allSchoolEventExercises } from "../scripts/school-events-bank.mjs";
-import { ORDINAL_WORDS, allOrdinalExercises, ordinalListenSentences } from "../scripts/ordinal-numbers-bank.mjs";
-import { prepositionItems, allPrepositionExercises } from "../scripts/prepositions-bank.mjs";
+import {
+  schoolEvents,
+  allSchoolEventExercises,
+} from "../scripts/school-events-bank.mjs";
+import {
+  ORDINAL_WORDS,
+  allOrdinalExercises,
+  ordinalListenSentences,
+} from "../scripts/ordinal-numbers-bank.mjs";
+import {
+  prepositionItems,
+  allPrepositionExercises,
+} from "../scripts/prepositions-bank.mjs";
 
 let passed = 0;
 const check = (v, label) => {
@@ -14,9 +24,9 @@ const check = (v, label) => {
 
 check(schoolEvents.length === 8, "Eight school events");
 check(
-  allSchoolEventExercises.length === 10 &&
+  allSchoolEventExercises.length === 5 &&
     allSchoolEventExercises.every((e) => e.questions.length === 8),
-  "Five school-event modes for P3 and P5, eight questions each",
+  "Five school-event modes for P3 only, eight questions each",
 );
 const words = new Set();
 for (const ex of allOrdinalExercises.filter((e) => e.level === "P3")) {
@@ -27,24 +37,28 @@ check(
   "Ordinal set covers first through thirty-first",
 );
 check(
-  allOrdinalExercises.length === 8 &&
+  allOrdinalExercises.length === 4 &&
     allOrdinalExercises.every((e) => e.questions.length === 10),
-  "Four ordinal modes for P3 and P5, ten questions each",
+  "Four ordinal modes for P3 only, ten questions each",
 );
 check(
   prepositionItems.length === 10 &&
     new Set(prepositionItems.flatMap((i) => i.blanks)).size === 4 &&
-    prepositionItems.some((i) =>
-      i.prompt.includes("English Camp") &&
-      i.blanks.join(" ") === "from to",
+    prepositionItems.some(
+      (i) =>
+        i.prompt.includes("English Camp") && i.blanks.join(" ") === "from to",
     ) &&
-    prepositionItems.some((i) => i.prompt.includes("twenty-first") && i.blanks.includes("on")),
+    prepositionItems.some(
+      (i) => i.prompt.includes("twenty-first") && i.blanks.includes("on"),
+    ),
   "One 10-item preposition exercise covers on/from/to/of and English Camp",
 );
 check(
-  allPrepositionExercises.length === 2 &&
-    allPrepositionExercises.every((e) => e.family === "grammar" && e.format === "prepositions"),
-  "Prepositions exist at both P3 and P5 as a single grammar format",
+  allPrepositionExercises.length === 1 &&
+    allPrepositionExercises.every(
+      (e) => e.family === "grammar" && e.format === "prepositions",
+    ),
+  "Prepositions exist only at P3 as a single grammar format",
 );
 
 async function checkWav(path, min, max) {
@@ -52,7 +66,7 @@ async function checkWav(path, min, max) {
   assert.equal(wav.toString("ascii", 0, 4), "RIFF");
   assert.equal(wav.toString("ascii", 8, 12), "WAVE");
   let data, rate, channels, bits;
-  for (let p = 12; p + 8 < wav.length; ) {
+  for (let p = 12; p + 8 < wav.length;) {
     const name = wav.toString("ascii", p, p + 4),
       len = wav.readUInt32LE(p + 4);
     if (name === "fmt ") {
@@ -67,8 +81,11 @@ async function checkWav(path, min, max) {
   assert.ok(data && rate && channels);
   const duration = data.length / (rate * channels * 2);
   let energy = 0;
-  for (let q = 0; q < data.length - 1; q += 2) energy += Math.abs(data.readInt16LE(q));
-  assert.ok(duration > min && duration < max && energy / (data.length / 2) > 50);
+  for (let q = 0; q < data.length - 1; q += 2)
+    energy += Math.abs(data.readInt16LE(q));
+  assert.ok(
+    duration > min && duration < max && energy / (data.length / 2) > 50,
+  );
   return createHash("sha256").update(wav).digest("hex");
 }
 
@@ -85,7 +102,10 @@ for (let i = 1; i <= 8; i++) {
     ),
   );
 }
-check(eventHashes.size === 8, "Eight distinct school-event sentence recordings");
+check(
+  eventHashes.size === 8,
+  "Eight distinct school-event sentence recordings",
+);
 
 const ordinalHashes = new Set();
 for (let i = 1; i <= 10; i++) {
@@ -101,12 +121,15 @@ for (let i = 1; i <= 10; i++) {
   );
 }
 check(
-  ordinalHashes.size === 10 && ordinalListenSentences[0].includes("twenty-first of November"),
+  ordinalHashes.size === 10 &&
+    ordinalListenSentences[0].includes("twenty-first of November"),
   "Ten distinct ordinal sentence recordings, including Fun Day",
 );
 
 const jpg = Buffer.from(
-  await readFile(new URL("../public/school-events/photos.jpg", import.meta.url)),
+  await readFile(
+    new URL("../public/school-events/photos.jpg", import.meta.url),
+  ),
 );
 check(
   jpg[0] === 0xff && jpg[1] === 0xd8 && jpg.length > 100000,

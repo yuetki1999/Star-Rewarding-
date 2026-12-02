@@ -61,7 +61,7 @@ P5「BK 5A · Ch.5 Cooking Lab」另提供圖片配對、看圖串字、圖片�
 
 P5「BK 5A · Grammar Kitchen」有兩組各 10 題的文法練習。Set 1 練習 a few／a little／a lot of，每題明確交代少量或大量，配以數量圖示。Set 2 依水果沙律及芝士三文治兩份原創五步食譜，練習 First／Then／Next／After that／Finally。First 用於首步，Finally 用於尾步；中間步驟接受 Then、Next、After that 任一答案，並明示可以重用，不會因同義詞而扣分。兩組有可展開的中英文文法提示、逐題選擇、上／下一題、交卷及逐題解說。食譜保留原次序；兩組共用詞彙練習的 60%、全對及每日上限規則，只向 P5（及 7A 虛構測試班）開放。
 
-P3 及 P5 自學園地亦提供三組新練習，共用每日 10 分上限（與時態、烹飪詞彙及文法合計，不是每組 10 分）。每組練習獨立計分：全對 2 分，達 60% 但未全對 1 分，低於 60% 0 分；同一練習每日最多 2 分，重做只補進步差額，達上限仍可練習。
+只有 P3 自學園地提供校園活動、序數／日曆及日期介詞三組練習，共用每日 10 分上限（與時態、烹飪詞彙及文法合計，不是每組 10 分）。每組練習獨立計分：全對 2 分，達 60% 但未全對 1 分，低於 60% 0 分；同一練習每日最多 2 分，重做只補進步差額，達上限仍可練習。
 
 「校園活動 School Events」有 5 種練習，每種 8 題，涵蓋 Sports Day（2nd Mar）、Open Day（31st May）、the school picnic（17th Nov）、Parents' Day（30th Sept）、Exam Week（25th–29th Jan，考試 9:00a.m.–10:00a.m.）、Test Week（23rd–27th Oct，測驗 10:00a.m.–11:00a.m.）、English Week（4th–8th Dec）及 Summer Camp（9th–11th Jul）：圖片配對、看圖串字、圖片提示填空、聽句子選詞、讀提示串字。8 題全對 2 分，答對 5–7 題（62.5% 或以上）1 分，4 題或以下 0 分。圖片為原創插圖（`public/school-events/photos.jpg`），並非課本插圖；8 段英語錄音為 en-GB 合成語音，見 `public/school-events/asset-notes.txt`。Parents' Day 須使用撇號寫法為標準答案，亦接受常見大小寫及「school picnic」等空格差異。
 
@@ -140,7 +140,7 @@ TEST_CREDENTIALS_FILE=/absolute/private/credentials.json npm run test:study:cook
 
 自學的 25 項 API 測試涵蓋九組題庫、動詞與時間提示詞雙重批改、0 / 1 / 2 分門檻、香港日期、進步補差額、交卷重試、並行每日上限、達上限繼續練習、身份隔離及流水對帳。另有 12 項 P3 測試核對三組批改、級別紀錄、進步補差額及跨 P3／P5 共用每日額度。只使用原有 7A 虛構學生。`scripts/english-tense-bank.mjs` 及 `scripts/p3-tense-bank.mjs` 是資料庫種子及測試參照，不可在瀏覽器程式中匯入。
 
-練習按後台儲存的班級開放：3B 只可見及提交 P3 三組；5A／5B／5C／5Blue 只可見及提交 P5 六組時態及四組詞彙。其他年級暫未開放；原有 7A 虛構測試班保留兩級共 13 組。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
+練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、五組校園活動、四組序數／日曆及一組日期介詞，共 13 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，共 12 組。School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 25 組，這三個單元只保留 P3 版本。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
 
 `npm run test:study:grades` 需設定同一私密 credentials 檔，10 項 API 檢查使用 3B／5Blue 的唯讀清單及被拒絕的跨級請求，不新增真實學生練習。`tests/study-grade-access.sql` 只暫時調整虛構學生 student-02，32 項檢查涵蓋全部班級、轉班待交、跨級重試、後台權限及無副作用；全部異動回滾。
 

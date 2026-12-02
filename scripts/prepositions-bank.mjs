@@ -17,8 +17,7 @@ export const prepositionItems = [
     prompt: "Fun Day is on the twenty-first _____ November.",
     blanks: ["of"],
     calendar: { year: 2026, month: 11, day: 21, label: "Fun Day" },
-    explanationEn:
-      "Use of before a month: the twenty-first of November.",
+    explanationEn: "Use of before a month: the twenty-first of November.",
     explanationZh: "月份前面用 of：the twenty-first of November.",
   },
   {
@@ -34,7 +33,8 @@ export const prepositionItems = [
     prompt: "Sports Day is _____ the 2nd of March.",
     blanks: ["on"],
     calendar: { year: 2026, month: 3, day: 2, label: "Sports Day" },
-    explanationEn: "A single-day event uses on: Sports Day is on the 2nd of March.",
+    explanationEn:
+      "A single-day event uses on: Sports Day is on the 2nd of March.",
     explanationZh: "一天的活動用 on：Sports Day is on the 2nd of March.",
   },
   {
@@ -56,7 +56,13 @@ export const prepositionItems = [
     prompt:
       "When is English Camp? It is _____ the seventh of May _____ the eighth of May.",
     blanks: ["from", "to"],
-    calendar: { year: 2026, month: 5, day: 7, endDay: 8, label: "English Camp" },
+    calendar: {
+      year: 2026,
+      month: 5,
+      day: 7,
+      endDay: 8,
+      label: "English Camp",
+    },
     explanationEn:
       "Use from and to for a date range. English Camp is from the seventh of May to the eighth of May. from the seventh (of May) is the starting date; to the eighth of May is the finishing date. The first “of May” is optional when the month is clear.",
     explanationZh:
@@ -82,7 +88,13 @@ export const prepositionItems = [
   {
     prompt: "English Week is from the 4th _____ the 8th of December.",
     blanks: ["to"],
-    calendar: { year: 2026, month: 12, day: 4, endDay: 8, label: "English Week" },
+    calendar: {
+      year: 2026,
+      month: 12,
+      day: 4,
+      endDay: 8,
+      label: "English Week",
+    },
     explanationEn:
       "English Week is from the 4th to the 8th of December. to marks the finishing date.",
     explanationZh:
@@ -113,6 +125,7 @@ function toQuestion(item, index) {
 }
 
 export function prepositionExercises(level) {
+  if (level !== "P3") return [];
   const sortOrder = level === "P3" ? 25 : 35;
   return [
     {

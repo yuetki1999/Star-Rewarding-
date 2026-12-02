@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { schoolEvents, schoolEventExercises } from "../scripts/school-events-bank.mjs";
-import { ordinalExercises, ORDINAL_WORDS } from "../scripts/ordinal-numbers-bank.mjs";
-import { prepositionExercises, prepositionItems } from "../scripts/prepositions-bank.mjs";
+import {
+  schoolEvents,
+  schoolEventExercises,
+} from "../scripts/school-events-bank.mjs";
+import {
+  ordinalExercises,
+  ORDINAL_WORDS,
+} from "../scripts/ordinal-numbers-bank.mjs";
+import {
+  prepositionExercises,
+  prepositionItems,
+} from "../scripts/prepositions-bank.mjs";
 
 const origin = process.env.TEST_ORIGIN ?? "http://127.0.0.1:5175";
 assert.ok(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
@@ -54,10 +63,10 @@ function units(study, unitId) {
 
 try {
   check(
-    units(learner.selfStudy, "school-events").length === 10 &&
-      units(learner.selfStudy, "ordinal-numbers").length === 8 &&
-      units(learner.selfStudy, "prepositions").length === 2,
-    "7A receives P3 and P5 copies of the three new units",
+    units(learner.selfStudy, "school-events").length === 5 &&
+      units(learner.selfStudy, "ordinal-numbers").length === 4 &&
+      units(learner.selfStudy, "prepositions").length === 1,
+    "7A test class receives only P3 copies of the three units",
   );
   check(
     units(younger.selfStudy, "school-events").length === 5 &&
@@ -67,10 +76,10 @@ try {
     "P3 receives only the P3 copies, not the cooking unit",
   );
   check(
-    units(p5.selfStudy, "school-events").length === 5 &&
-      units(p5.selfStudy, "ordinal-numbers").length === 4 &&
-      units(p5.selfStudy, "prepositions").length === 1,
-    "P5 receives the P5 copies of the three new units",
+    units(p5.selfStudy, "school-events").length === 0 &&
+      units(p5.selfStudy, "ordinal-numbers").length === 0 &&
+      units(p5.selfStudy, "prepositions").length === 0,
+    "P5 receives none of the P3-only units",
   );
 
   const events = schoolEventExercises("P3");
@@ -82,7 +91,9 @@ try {
   check(
     attempt.family === "vocabulary" &&
       attempt.questions.length === 8 &&
-      attempt.questions.every((q) => !("answerText" in q) && !("transcript" in q)),
+      attempt.questions.every(
+        (q) => !("answerText" in q) && !("transcript" in q),
+      ),
     "School-event matching hides answers until submission",
   );
   const answers = attempt.questions.map((q) => {
@@ -110,7 +121,9 @@ try {
   const picnicAnswers = picnic.questions.map((q) => {
     const event = schoolEvents[q.photo];
     const text =
-      event.answerText === "the school picnic" ? "School Picnic" : event.answerText;
+      event.answerText === "the school picnic"
+        ? "School Picnic"
+        : event.answerText;
     return { text };
   });
   const picnicResult = await call(
@@ -123,7 +136,10 @@ try {
   );
 
   const listen = await call(
-    { action: "study_start", exerciseId: events.find((e) => e.format === "listen-choose").id },
+    {
+      action: "study_start",
+      exerciseId: events.find((e) => e.format === "listen-choose").id,
+    },
     token,
   );
   check(
@@ -144,16 +160,24 @@ try {
     return { text: word.replace("-", " ").toUpperCase() };
   });
   const spelled = await call(
-    { action: "study_submit", attemptId: spell.data.studyAttempt.id, answers: spellAnswers },
+    {
+      action: "study_submit",
+      attemptId: spell.data.studyAttempt.id,
+      answers: spellAnswers,
+    },
     token,
   );
   check(
-    spelled.data.studyResult.correct === 10 && spelled.data.studyResult.targetPoints === 2,
+    spelled.data.studyResult.correct === 10 &&
+      spelled.data.studyResult.targetPoints === 2,
     "Ordinal spelling accepts hyphen or space and mixed case, not just the canonical hyphen",
   );
 
   const preps = prepositionExercises("P3")[0];
-  const prepStart = await call({ action: "study_start", exerciseId: preps.id }, token);
+  const prepStart = await call(
+    { action: "study_start", exerciseId: preps.id },
+    token,
+  );
   const prepAttempt = prepStart.data.studyAttempt;
   check(
     prepAttempt.format === "prepositions" &&

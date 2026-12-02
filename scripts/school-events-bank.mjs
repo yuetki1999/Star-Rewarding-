@@ -44,13 +44,15 @@ export const schoolEvents = [
     meaning: meaning[2][1],
     date: "17th Nov",
     hintLength: 17,
-    prompt: "We have lunch on the grass at _____. It is on the 17th of November.",
+    prompt:
+      "We have lunch on the grass at _____. It is on the 17th of November.",
     transcript:
       "The school picnic is on the seventeenth of November. We sit on the grass and have lunch.",
     clue: "We sit under a tree and have lunch. This event is on 17th November.",
     explanationEn:
       "The school picnic is on the 17th of November. We sit on the grass and have lunch.",
-    explanationZh: "the school picnic（學校野餐）在 11 月 17 日。同學在草地野餐。",
+    explanationZh:
+      "the school picnic（學校野餐）在 11 月 17 日。同學在草地野餐。",
   },
   {
     answerText: "Parents' Day",
@@ -65,7 +67,8 @@ export const schoolEvents = [
     clue: "Parents come to school to talk with the teacher. This event is on 30th September.",
     explanationEn:
       "Parents' Day is on the 30th of September. Remember the apostrophe in Parents' Day.",
-    explanationZh: "Parents' Day（家長日）在 9 月 30 日。請記緊 Parents 後面有撇號。",
+    explanationZh:
+      "Parents' Day（家長日）在 9 月 30 日。請記緊 Parents 後面有撇號。",
   },
   {
     answerText: "Exam Week",
@@ -191,6 +194,7 @@ const p3Start = 16;
 const p5Start = 26;
 
 export function schoolEventExercises(level) {
+  if (level !== "P3") return [];
   const start = level === "P3" ? p3Start : p5Start;
   return formats.map(([format, zh, en, descriptionZh, descriptionEn], i) => ({
     id: `${level.toLowerCase()}-school-events-${format}`,

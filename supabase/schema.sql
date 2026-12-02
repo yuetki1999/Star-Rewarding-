@@ -104,9 +104,9 @@ DECLARE
 BEGIN
  -- The parent API authenticates p_student and holds the shared write lock.
  IF action='study_start' THEN
-  SELECT * INTO ex FROM public.spark_study_exercises WHERE id=p_body->>'exerciseId' AND active;
+  SELECT * INTO ex FROM public.spark_study_exercises WHERE id=p_body->>'exerciseId';
   IF ex.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_EXERCISE','__http',404); END IF;
-  IF NOT coalesce((ex.profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+  IF NOT ex.active OR NOT coalesce((ex.profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
   SELECT * INTO a FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=ex.id AND submitted_at IS NULL;
   IF a.id IS NULL THEN
    IF ex.profile->>'family'='grammar' AND ex.profile->>'format'='prepositions' THEN
@@ -138,7 +138,8 @@ BEGIN
  ELSIF action='study_submit' THEN
   SELECT * INTO a FROM public.spark_study_attempts WHERE id=p_body->>'attemptId' AND student_id=p_student FOR UPDATE;
   IF a.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_ATTEMPT','__http',404); END IF;
-  IF NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+  IF NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false)
+   OR NOT EXISTS(SELECT 1 FROM public.spark_study_exercises current_ex WHERE current_ex.id=a.exercise_id AND current_ex.active) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
   IF a.submitted_at IS NOT NULL THEN
    IF a.answers IS DISTINCT FROM p_body->'answers' THEN RETURN jsonb_build_object('error','REQUEST_CONFLICT','__http',409); END IF;
   ELSE
@@ -463,3 +464,8 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.spark_api(text,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.spark_api(text,jsonb) TO service_role;
+
+-- P3-only units: retain retired P5 copies and all past attempts for history.
+UPDATE public.spark_study_exercises SET active=false
+ WHERE profile->>'unitId' IN ('school-events','ordinal-numbers','prepositions')
+ AND profile->>'level' IS DISTINCT FROM 'P3';

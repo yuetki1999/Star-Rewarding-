@@ -1,6 +1,6 @@
 -- Private question bank and permanent practice history. Only the server role can access these.
 CREATE TABLE public.spark_study_exercises (
- id text PRIMARY KEY, profile jsonb NOT NULL, questions jsonb NOT NULL CHECK(jsonb_array_length(questions) IN (5,10)),
+ id text PRIMARY KEY, profile jsonb NOT NULL, questions jsonb NOT NULL CHECK(jsonb_array_length(questions) IN (5,8,10)),
  sort_order integer NOT NULL UNIQUE, active boolean NOT NULL DEFAULT true
 );
 CREATE TABLE public.spark_study_attempts (
@@ -56,21 +56,31 @@ $$;
 CREATE OR REPLACE FUNCTION public.spark_study_api(p_student text,p_body jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE
  action text:=p_body->>'action'; ex public.spark_study_exercises%ROWTYPE; a public.spark_study_attempts%ROWTYPE;
- q jsonb; options jsonb; snapshot jsonb:='[]'::jsonb; chosen jsonb; n integer; answer_index integer; question_total integer; response_text text;
+ q jsonb; options jsonb; snapshot jsonb:='[]'::jsonb; chosen jsonb; n integer; answer_index integer; question_total integer; response_text text; answer_norm text; item jsonb;
  correct_count integer:=0; target integer; earned integer; previous integer; award integer;
  today date:=(now() AT TIME ZONE 'Asia/Hong_Kong')::date;
 BEGIN
  -- The parent API authenticates p_student and holds the shared write lock.
  IF action='study_start' THEN
-  SELECT * INTO ex FROM public.spark_study_exercises WHERE id=p_body->>'exerciseId' AND active;
+  SELECT * INTO ex FROM public.spark_study_exercises WHERE id=p_body->>'exerciseId';
   IF ex.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_EXERCISE','__http',404); END IF;
-  IF NOT coalesce((ex.profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+  IF NOT ex.active OR NOT coalesce((ex.profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
   SELECT * INTO a FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=ex.id AND submitted_at IS NULL;
   IF a.id IS NULL THEN
-   IF ex.profile->>'family'='grammar' THEN
+   IF ex.profile->>'family'='grammar' AND ex.profile->>'format'='prepositions' THEN
+    SELECT jsonb_agg(value ORDER BY random()) INTO snapshot FROM jsonb_array_elements(ex.questions);
+   ELSIF ex.profile->>'family'='grammar' THEN
     snapshot:=ex.questions; -- Preserve the numbered recipe order.
    ELSIF ex.profile->>'family'='vocabulary' THEN
-    SELECT jsonb_agg(value ORDER BY random()) INTO snapshot FROM jsonb_array_elements(ex.questions);
+    snapshot:='[]'::jsonb;
+    FOR item IN SELECT value FROM jsonb_array_elements(ex.questions) ORDER BY random() LOOP
+     IF jsonb_typeof(item->'options')='array' AND jsonb_array_length(item->'options')>0 THEN
+      SELECT jsonb_agg(value ORDER BY random()) INTO options FROM jsonb_array_elements(item->'options');
+      snapshot:=snapshot||jsonb_build_array(item||jsonb_build_object('options',options));
+     ELSE
+      snapshot:=snapshot||jsonb_build_array(item);
+     END IF;
+    END LOOP;
    ELSE
    FOR q IN SELECT value FROM jsonb_array_elements(ex.questions) LOOP
     SELECT jsonb_agg(value ORDER BY random()) INTO options FROM jsonb_array_elements(q->'options');
@@ -82,11 +92,12 @@ BEGIN
      VALUES(gen_random_uuid()::text,p_student,ex.id,ex.profile,snapshot) RETURNING * INTO a;
   END IF;
   RETURN jsonb_build_object('studyAttempt',a.exercise_profile||jsonb_build_object('id',a.id,'exerciseId',a.exercise_id,
-   'questions',(SELECT jsonb_agg(value-'answer'-'indicator'-'acceptedAnswers'-'answerText'-'transcript'-'explanationZh'-'explanationEn' ORDER BY ordinality) FROM jsonb_array_elements(a.questions) WITH ORDINALITY))||CASE WHEN a.exercise_profile->>'format' IN ('match','cloze') THEN jsonb_build_object('wordBank',(SELECT jsonb_agg(qv->'answerText' ORDER BY qv->>'answerText') FROM jsonb_array_elements(a.questions) qv)) ELSE '{}'::jsonb END);
+   'questions',(SELECT jsonb_agg(value-'answer'-'indicator'-'acceptedAnswers'-'answerText'-'transcript'-'explanationZh'-'explanationEn' ORDER BY ordinality) FROM jsonb_array_elements(a.questions) WITH ORDINALITY))||CASE WHEN a.exercise_profile->>'format' IN ('match','cloze','listen-choose') THEN jsonb_build_object('wordBank',(SELECT jsonb_agg(qv->>'answerText' ORDER BY qv->>'answerText') FROM jsonb_array_elements(a.questions) qv)) ELSE '{}'::jsonb END);
  ELSIF action='study_submit' THEN
   SELECT * INTO a FROM public.spark_study_attempts WHERE id=p_body->>'attemptId' AND student_id=p_student FOR UPDATE;
   IF a.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_ATTEMPT','__http',404); END IF;
-  IF NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+  IF NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false)
+   OR NOT EXISTS(SELECT 1 FROM public.spark_study_exercises current_ex WHERE current_ex.id=a.exercise_id AND current_ex.active) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
   IF a.submitted_at IS NOT NULL THEN
    IF a.answers IS DISTINCT FROM p_body->'answers' THEN RETURN jsonb_build_object('error','REQUEST_CONFLICT','__http',409); END IF;
   ELSE
@@ -98,8 +109,18 @@ BEGIN
     IF a.exercise_profile->>'family' IN ('vocabulary','grammar') THEN
      IF jsonb_typeof(chosen) IS DISTINCT FROM 'object' OR jsonb_typeof(chosen->'text') IS DISTINCT FROM 'string' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
      response_text:=lower(btrim(chosen->>'text'));
-     IF char_length(response_text)=0 OR char_length(response_text)>40 THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
-     IF response_text=q->>'answerText' OR (a.exercise_profile->>'family'='grammar' AND (q->'acceptedAnswers') ? response_text) THEN correct_count:=correct_count+1; END IF;
+     response_text:=replace(replace(replace(response_text,'’',''''),'‘',''''),'‘','''');
+     response_text:=regexp_replace(response_text,'\s+',' ','g');
+     IF char_length(response_text)=0 OR char_length(response_text)>80 THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+     answer_norm:=lower(btrim(q->>'answerText'));
+     answer_norm:=replace(replace(replace(answer_norm,'’',''''),'‘',''''),'‘','''');
+     answer_norm:=regexp_replace(answer_norm,'\s+',' ','g');
+     IF response_text=answer_norm
+        OR replace(response_text,'-',' ')=replace(answer_norm,'-',' ')
+        OR (q->'acceptedAnswers') ? response_text
+        OR (q->'acceptedAnswers') ? replace(response_text,'-',' ') THEN
+       correct_count:=correct_count+1;
+     END IF;
     ELSE
     IF jsonb_typeof(chosen) IS DISTINCT FROM 'object' OR jsonb_typeof(chosen->'option') IS DISTINCT FROM 'number'
       OR jsonb_typeof(chosen->'indicator') IS DISTINCT FROM 'number' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;

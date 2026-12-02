@@ -124,7 +124,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const selectedLevel = levels.includes(level) ? level : levels[0];
   const activeLevel = attempt?.level ?? result?.level ?? selectedLevel;
   const visibleExercises = summary.exercises.filter(
-    (e) => e.level === selectedLevel,
+    (e) =>
+      e.level === selectedLevel &&
+      (!["school-events", "ordinal-numbers", "prepositions"].includes(
+        e.unitId ?? "",
+      ) ||
+        e.level === "P3"),
   );
   const current = attempt?.questions[index];
   const answered = answers.filter(
@@ -168,7 +173,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
           return;
         }
         setAttempt(a as Attempt);
-        setAnswers((a as Attempt).questions.map(() => ({ option: null, indicator: null })));
+        setAnswers(
+          (a as Attempt).questions.map(() => ({
+            option: null,
+            indicator: null,
+          })),
+        );
         setIndex(0);
         setResult(null);
         submission.current = null;
@@ -378,10 +388,10 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 <p>
                   {t(
                     selectedLevel === "P3"
-                      ? `${selectedLevel} · ${visibleExercises.length} 組時態練習 · 每組 5 題`
+                      ? `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、校園活動、日曆及介詞`
                       : `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、詞彙及文法，逐步進階`,
                     selectedLevel === "P3"
-                      ? `${selectedLevel} · ${visibleExercises.length} tense exercises · 5 questions each`
+                      ? `${selectedLevel} · ${visibleExercises.length} exercises · Tenses, school events, calendars and prepositions`
                       : `${selectedLevel} · ${visibleExercises.length} exercises · Explore tenses, vocabulary and grammar`,
                   )}
                 </p>
@@ -439,7 +449,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
             exercises={visibleExercises.filter(
               (e) =>
                 e.family === "vocabulary" &&
-                (e.unitId === "bk5a-ch5" || (!e.unitId && e.unit === "BK 5A · Ch.5")),
+                (e.unitId === "bk5a-ch5" ||
+                  (!e.unitId && e.unit === "BK 5A · Ch.5")),
             )}
             lang={lang}
             busy={locked}
@@ -489,8 +500,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
               {rewardRules}
               <p>
                 {t(
-                  "校園活動練習每組 8 題：答對 5–7 題得 1 分，全對得 2 分，少於 5 題得 0 分。序數詞、日期介詞、烹飪詞彙及文法練習每組 10 題：6–9 題得 1 分，全對得 2 分，少於 6 題得 0 分。",
-                  "School Events has 8 questions per set: 5–7 correct earns 1 point, all 8 earn 2, and fewer than 5 earn 0. Ordinal numbers, prepositions, cooking vocabulary and grammar have 10 questions: 6–9 earn 1, all 10 earn 2, and fewer than 6 earn 0.",
+                  selectedLevel === "P3"
+                    ? "校園活動每組 8 題：5–7 題正確得 1 分，全對得 2 分，少於 5 題得 0 分。序數／日曆及日期介詞每組 10 題：6–9 題得 1 分，全對得 2 分，少於 6 題得 0 分。"
+                    : "烹飪詞彙及 BK5A 文法每組 10 題：6–9 題正確得 1 分，全對得 2 分，少於 6 題得 0 分。",
+                  selectedLevel === "P3"
+                    ? "School Events: 8 questions, 5–7 correct earns 1 point, all 8 earn 2, fewer than 5 earn 0. Ordinals/calendars and prepositions: 10 questions, 6–9 earn 1, all 10 earn 2, fewer than 6 earn 0."
+                    : "Cooking vocabulary and BK5A grammar: 10 questions, 6–9 correct earns 1 point, all 10 earn 2, fewer than 6 earn 0.",
                 )}
               </p>
               <p>
