@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Star,
 } from "lucide-react";
 import { AnimalPhoto } from "./animal-photo";
+import AnimalArena from "./animal-arena";
 import type { HealthyState } from "./healthy-eating";
 import type { StudyResponse } from "./self-study";
 import type {
@@ -229,48 +230,21 @@ export default function AnimalCatch({
                 : t("暫停移動", "Pause motion")}
             </button>
           </div>
-          <div
-            className={
-              "animal-arena" +
-              (paused ? " paused" : "") +
-              (locked ? " saving" : "")
-            }
-            role="group"
-            aria-label={t("點選動物捕捉", "Tap an animal to catch it")}
+          <AnimalArena
             key={round}
-          >
-            {current.choices.map((photo, lane) => (
-              <button
-                key={photo}
-                type="button"
-                className="animal-runner"
-                data-catch-photo={photo}
-                aria-label={t(
-                  `捕捉動物圖片 ${lane + 1}`,
-                  `Catch animal picture ${lane + 1}`,
-                )}
-                disabled={locked}
-                onClick={() =>
-                  void send({
-                    action: "study_game_round",
-                    attemptId: attempt.id,
-                    round,
-                    photo,
-                  })
-                }
-                style={
-                  {
-                    top: `${14 + lane * 86}px`,
-                    "--travel": `${11 + lane * 1.4}s`,
-                    "--delay": `${-lane * 2.3}s`,
-                    "--rest": `${3 + (lane % 3) * 28}%`,
-                  } as CSSProperties
-                }
-              >
-                <AnimalPhoto index={photo} />
-              </button>
-            ))}
-          </div>
+            choices={current.choices}
+            paused={paused}
+            locked={locked}
+            lang={lang}
+            onCatch={(photo) =>
+              void send({
+                action: "study_game_round",
+                attemptId: attempt.id,
+                round,
+                photo,
+              })
+            }
+          />
           <div className="animal-game-tools">
             <p role="status">
               {loading

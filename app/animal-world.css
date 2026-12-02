@@ -93,6 +93,7 @@
 .animal-runner {
   position: absolute;
   left: 0;
+  top: 0;
   width: 140px;
   padding: 4px;
   border: 2px solid #ffffffd9;
@@ -101,8 +102,8 @@
   box-shadow: 0 7px 0 #4a9a6820;
   cursor: pointer;
   touch-action: manipulation;
-  animation: animal-cross var(--travel, 12s) linear infinite alternate;
-  animation-delay: var(--delay, 0s);
+  will-change: transform;
+  transition: none;
 }
 .animal-runner .animal-photo {
   border-radius: 18px;
@@ -110,7 +111,6 @@
 .animal-runner:focus-visible {
   outline: 4px solid #8955d3;
   outline-offset: 4px;
-  animation-play-state: paused;
   z-index: 2;
 }
 .animal-runner:hover {
@@ -118,18 +118,6 @@
 }
 .animal-runner:disabled {
   cursor: wait;
-}
-.animal-arena.paused .animal-runner,
-.animal-arena.saving .animal-runner {
-  animation-play-state: paused;
-}
-@keyframes animal-cross {
-  from {
-    left: 2%;
-  }
-  to {
-    left: calc(98% - 140px);
-  }
 }
 .animal-game-tools {
   display: flex;
@@ -187,12 +175,6 @@
 .animal-results-heading h3 {
   margin: 0 0 8px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .animal-runner {
-    animation: none;
-    left: var(--rest, 5%);
-  }
-}
 @media (max-width: 600px) {
   .animal-arena {
     height: 450px;
@@ -200,14 +182,6 @@
   .animal-runner {
     width: 110px;
     border-radius: 20px;
-  }
-  @keyframes animal-cross {
-    from {
-      left: 2%;
-    }
-    to {
-      left: calc(98% - 110px);
-    }
   }
   .animal-target {
     padding: 15px;
