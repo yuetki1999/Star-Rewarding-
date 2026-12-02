@@ -364,8 +364,13 @@ export default function MessageBox({
                     )}
               </h2>
               <p>
-                {teacher && contact
-                  ? `${contact.class} · ${t("學號", "No.")} ${contact.no}`
+                {teacher
+                  ? contact
+                    ? `${contact.class} · ${t("學號", "No.")} ${contact.no}`
+                    : t(
+                        "學生傳來訊息後，可在這裏回覆。",
+                        "Reply here when a student sends a message.",
+                      )
                   : t(
                       "有問題、想分享，隨時寫給老師。",
                       "Ask a question or share something with your teacher.",
