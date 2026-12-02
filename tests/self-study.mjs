@@ -111,7 +111,7 @@ try {
   r = await call({ action: "study_start", exerciseId: "missing" }, token);
   check(r.status === 404, "Unknown exercises are rejected");
   check(
-    learner.data.selfStudy.exercises.length === 15 &&
+    learner.data.selfStudy.exercises.length === 35 &&
       !JSON.stringify(learner.data.selfStudy).includes("explanationEn"),
     "Directory includes metadata without answer keys",
   );

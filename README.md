@@ -55,6 +55,14 @@ P5「BK 5A · Ch.5 Cooking Lab」另提供圖片配對、看圖串字、圖片�
 
 P5「BK 5A · Grammar Kitchen」有兩組各 10 題的文法練習。Set 1 練習 a few／a little／a lot of，每題明確交代少量或大量，配以數量圖示。Set 2 依水果沙律及芝士三文治兩份原創五步食譜，練習 First／Then／Next／After that／Finally。First 用於首步，Finally 用於尾步；中間步驟接受 Then、Next、After that 任一答案，並明示可以重用，不會因同義詞而扣分。兩組有可展開的中英文文法提示、逐題選擇、上／下一題、交卷及逐題解說。食譜保留原次序；兩組共用詞彙練習的 60%、全對及每日上限規則，只向 P5（及 7A 虛構測試班）開放。
 
+P3 及 P5 自學園地亦提供三組新練習，共用每日 10 分上限（與時態、烹飪詞彙及文法合計，不是每組 10 分）。每組練習獨立計分：全對 2 分，達 60% 但未全對 1 分，低於 60% 0 分；同一練習每日最多 2 分，重做只補進步差額，達上限仍可練習。
+
+「校園活動 School Events」有 5 種練習，每種 8 題，涵蓋 Sports Day（2nd Mar）、Open Day（31st May）、the school picnic（17th Nov）、Parents' Day（30th Sept）、Exam Week（25th–29th Jan，考試 9:00a.m.–10:00a.m.）、Test Week（23rd–27th Oct，測驗 10:00a.m.–11:00a.m.）、English Week（4th–8th Dec）及 Summer Camp（9th–11th Jul）：圖片配對、看圖串字、圖片提示填空、聽句子選詞、讀提示串字。8 題全對 2 分，答對 5–7 題（62.5% 或以上）1 分，4 題或以下 0 分。圖片為原創插圖（`public/school-events/photos.jpg`），並非課本插圖；8 段英語錄音為 en-GB 合成語音，見 `public/school-events/asset-notes.txt`。Parents' Day 須使用撇號寫法為標準答案，亦接受常見大小寫及「school picnic」等空格差異。
+
+「序數詞 Ordinal Numbers」有 4 種練習，每種 10 題，教授 1st–31st（first 至 thirty-first）：阿拉伯數字配對英文、看日曆選擇、看日曆串字、聽句子選序數詞。特別練習 first、second、third、fifth、eighth、ninth、twelfth、twentieth、twenty-second、twenty-third、twenty-fifth、thirtieth、thirty-first 等容易錯的拼法。日曆題包含 Fun Day（21st November）及校園活動日期。串字只接受英文序數詞，不接受 21st 這種寫法；連字號與大小寫（twenty-first / Twenty-first / twenty first）可接受。聽力錄音見 `public/ordinals/`。
+
+「日期介詞」為一組 10 題選擇題，練習 on / from / to / of。教導日期前用 on（Fun Day is on the twenty-first of November）、月份前用 of，以及一段日期或時間用 from … to …。其中一題以 English Camp（from the seventh of May to the eighth of May）作為 from … to 的範例，並說明開始日的第一個 of May 在月份已清楚時可以省略；其他題目連結 Exam Week、考試時間、英語週、運動會、學校野餐及 18th November。有些題目有兩個空格，兩個都要答對才算該題正確。
+
 題目及答案快照存於受保護的 spark_study_exercises / spark_study_attempts。API 依登入學生身份批改，忽略用戶傳入的分數或學生 id；時態選項及詞彙題序每次新練習會打亂。交卷前不下發答案、可接受答案清單及提示詞位置，交卷後才回傳逐題答案及中英文解說。重試同一份交卷只回傳既有結果，改答案須重新練習。每日上限與積分流水在同一交易及寫入鎖內核算，避免並行交卷重複或超額加分；不合格及零分重做亦永久保留練習紀錄。老師可在積分紀錄篩選「自學園地」，JSON 備份包含全部練習快照。
 
 學科加分：Good participation、Outstanding academic、Great improvement、Homework on time。

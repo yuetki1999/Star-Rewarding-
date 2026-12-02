@@ -1,0 +1,5 @@
+Ordinal Numbers media
+
+Calendars in the app are original CSS calendars (November 2026 Fun Day, school-event dates, and other practice dates). No textbook calendar artwork was copied.
+
+Audio: sentence-01.wav through sentence-10.wav are locally synthesized British English sentences using Microsoft edge-tts, voice en-GB-SoniaNeural, rate -10%, saved as 16-bit mono 24 kHz PCM WAVE. These static recordings work without a speech API key or browser-installed English voice. Sentences correspond to ordinalListenItems order in scripts/ordinal-numbers-bank.mjs, including “When is Fun Day? It is on the twenty-first of November.” Transcripts are shown only after submission.
