@@ -5,6 +5,7 @@ import LoginPanel from "./login-panel";
 import SchoolAvatar, { type AvatarProfile } from "./school-avatar";
 import AvatarWardrobe, { type Outfit } from "./avatar-wardrobe";
 import SelfStudy, { type StudySummary, type StudyResponse } from "./self-study";
+import Classmates, { type Classmate } from "./classmates";
 import {
   Award,
   BookOpen,
@@ -100,6 +101,8 @@ type Data = {
   hairstyles: Hairstyle[];
   ownedHairstyles: string[];
   selfStudy?: StudySummary | null;
+  classmates?: Classmate[];
+  serverTime?: string;
 };
 type Translate = (zh: string, en: string) => string;
 const empty: Data = {
@@ -382,6 +385,7 @@ export default function Spark() {
     [scanValue, setScanValue] = useState("");
   const requestId = useRef<string | null>(null);
   const mutationEpoch = useRef(0);
+  const refreshSequence = useRef(0);
   const notify = useCallback(
     (text: string, error = false) => setToast({ text, error }),
     [],
@@ -389,12 +393,17 @@ export default function Spark() {
   const refresh = useCallback(async () => {
     const epoch = mutationEpoch.current;
     if (epoch % 2 !== 0) return;
+    const sequence = ++refreshSequence.current;
     try {
       const r = await apiFetch({ cache: "no-store" }),
         v = (await r.json()) as Data &
           StudyResponse & { error?: string; issuedPin?: string };
       if (!r.ok) throw Error();
-      if (mutationEpoch.current === epoch) setData(v.user ? v : empty);
+      if (
+        mutationEpoch.current === epoch &&
+        refreshSequence.current === sequence
+      )
+        setData(v.user ? v : empty);
     } catch {
       notify(
         t(
@@ -426,9 +435,19 @@ export default function Spark() {
   }, [toast]);
   useEffect(() => {
     const handler = () => void refresh();
+    const visible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
     window.addEventListener("focus", handler);
-    return () => window.removeEventListener("focus", handler);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("focus", handler);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [refresh]);
+  useEffect(() => {
+    if (view === "classmates" && data.user?.role === "student") void refresh();
+  }, [view, data.user?.id, data.user?.role, refresh]);
   useEffect(() => {
     if (!data.user) return;
     const timer = setInterval(() => {
@@ -531,6 +550,7 @@ export default function Spark() {
       : [
           { id: "study", zh: "自學園地", en: "Self-study garden", I: Flower2 },
           { id: "avatar", zh: "我的 Avatar", en: "My avatar", I: Shirt },
+          { id: "classmates", zh: "我的同學", en: "My classmates", I: Users },
         ]),
     { id: "gifts", zh: "禮物商店", en: "Gift shop", I: Gift },
     { id: "bookings", zh: "領取預約", en: "Pickup bookings", I: CalendarDays },
@@ -1026,25 +1046,30 @@ export default function Spark() {
                               "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
                               "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
                             )
-                          : view === "gifts"
+                          : view === "classmates"
                             ? t(
-                                "把努力累積的積分，換成喜歡的小禮物。",
-                                "Turn hard-earned points into something you love.",
+                                "看看同班同學的最新造型，一起閃閃發光。",
+                                "See your classmates' latest looks and shine together.",
                               )
-                            : view === "scan"
+                            : view === "gifts"
                               ? t(
-                                  "掃描學生個人 QR code，即可記錄加分或減分。",
-                                  "Scan a personal student QR code to adjust points.",
+                                  "把努力累積的積分，換成喜歡的小禮物。",
+                                  "Turn hard-earned points into something you love.",
                                 )
-                              : view === "bookings"
+                              : view === "scan"
                                 ? t(
-                                    "每份期待，準時到來。所有時間均為香港時間。",
-                                    "Good things are on their way. All times are Hong Kong time.",
+                                    "掃描學生個人 QR code，即可記錄加分或減分。",
+                                    "Scan a personal student QR code to adjust points.",
                                   )
-                                : t(
-                                    "每一份付出，都是成長的足跡。",
-                                    "Every effort leaves a little mark of growth.",
-                                  )}
+                                : view === "bookings"
+                                  ? t(
+                                      "每份期待，準時到來。所有時間均為香港時間。",
+                                      "Good things are on their way. All times are Hong Kong time.",
+                                    )
+                                  : t(
+                                      "每一份付出，都是成長的足跡。",
+                                      "Every effort leaves a little mark of growth.",
+                                    )}
                     </p>
                   </div>
                   <div className="heading-actions">
@@ -1604,6 +1629,17 @@ export default function Spark() {
                     lang={lang}
                     busy={busy}
                     action={action}
+                  />
+                )}
+                {view === "classmates" && me && !teacher && (
+                  <Classmates
+                    key={me.id + me.class}
+                    members={data.classmates ?? []}
+                    classId={me.class}
+                    meId={me.id}
+                    lang={lang}
+                    serverTime={data.serverTime}
+                    onRefresh={refresh}
                   />
                 )}
                 {view === "avatar" && me && !teacher && (

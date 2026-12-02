@@ -41,6 +41,12 @@
 
 學生帳戶、自己的 QR 頁、老師學生名單及掃碼頁均顯示雲端保存的 Avatar。每次開啟掃碼連結均重新讀取，已開啟的掃碼頁在可見時每 10 秒更新，切回頁面亦刷新；更新不會清空正在輸入的 PIN。登入帳戶每 15 秒刷新，老師掃碼視窗使用該學生的最新資料。現有 QR 不需重印。
 
+學生側邊欄新增「我的同學 / My classmates」。以糖果色卡片顯示整班（包括自己）的姓名、班別、學號及最新完整 Avatar，支援姓名／學號搜尋、手動更新及中英文介面。開啟同學頁、切回瀏覽器或重新顯示分頁時會讀取雲端；頁面可見時沿用每 15 秒自動更新，髮型、髮色、服飾及 Avatar 版本均同步。手機以兩欄顯示，底部選單可橫向滑動。
+
+API 的 `classmates` 欄位使用獨立允許欄位清單，只包含 id、姓名、班別、學號及 Avatar 設定；不含 QR token、積分、PIN、購買或兌換紀錄。班別由登入身份對應的學生資料決定，忽略客戶端傳入的 class／classId／studentId。原有 `students` 私人資料欄位仍只回傳登入學生本人；老師名單保持原有功能。轉班後下一次讀取即改用新班別。所有表的既有 RLS 和存取權限保持原樣。
+
+`npm run test:classmates` 有 27 項 API 檢查，涵蓋 3B／5Blue／7A 的班級隔離、欄位隱私、排序、未登入、造型即時讀取及原有餘額。只短暫更改虛構測試學生的免費造型，之後恢復；真實學生帳戶只讀取。`tests/classmates-transactions.sql` 有 9 項斷言，驗證轉班與最新造型讀取，所有異動回滾。
+
 Avatar 設定儲存在 spark_students，服飾與擁有權儲存在 spark_outfits / spark_avatar_items，髮型及擁有權儲存在 spark_hairstyles / spark_hair_items。相關表均啟用 RLS、撤銷公共權限，只由受驗證的 API 操作。JSON 備份 schemaVersion 8 包含髮型與髮色、hairItems、服飾、擁有權、購買流水、5 題時態與 10 題詞彙／文法練習、已下架禮物及午餐朋友加購紀錄。
 
 學生登入後可到「自學園地」進入所屬年級的英文時態練習。P3 提供 Simple present、Present continuous、Simple past 三組，使用較短句子及日常詞彙；P5 提供這三種時態，加上 Future tense（will）、Present perfect、Mixed tenses，共六組。合計九組，每組五題。每題須選對動詞並點選圈出正確時間提示詞，才算答對一題。Look! / Listen! 亦作為現在進行式的情境提示。練習及積分紀錄均標示級別，只有 7A 虛構測試班可切換兩級。
