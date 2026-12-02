@@ -32,6 +32,9 @@
   margin: 7px 0;
 }
 .animal-target {
+  position: sticky;
+  top: 12px;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;

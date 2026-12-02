@@ -896,11 +896,13 @@ export default function VocabularyPractice({
                   ) : (
                     <>
                       <label htmlFor="cooking-answer">
-                        {attempt.unitId === "school-events"
-                          ? t("輸入校園活動名稱", "Type the school event")
-                          : attempt.unitId === "ordinal-numbers"
-                            ? t("輸入英文序數詞", "Type the ordinal number")
-                            : t("輸入 cooking verb", "Type the cooking verb")}
+                        {attempt.unitId === "animal-world"
+                          ? t("輸入動物名稱", "Type the animal name")
+                          : attempt.unitId === "school-events"
+                            ? t("輸入校園活動名稱", "Type the school event")
+                            : attempt.unitId === "ordinal-numbers"
+                              ? t("輸入英文序數詞", "Type the ordinal number")
+                              : t("輸入 cooking verb", "Type the cooking verb")}
                       </label>
                       <input
                         id="cooking-answer"
