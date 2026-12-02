@@ -1,0 +1,7 @@
+School Events media
+
+photos.jpg: original children's-book-style illustration atlas generated with the built-in image_gen tool. 4 columns x 2 rows of equal square cells. Reading order: Sports Day, Open Day, the school picnic, Parents' Day, Exam Week, Test Week, English Week, Summer Camp. No publisher or textbook artwork was copied into the website. A source bulletin-board page was used only as a vocabulary and date reference.
+
+Date tags in the pictures follow the teaching list: 2nd Mar, 31st May, 17th Nov, 30th Sept, 25th-29th Jan (Exam 9:00a.m.-10:00a.m.), 23rd-27th Oct (Test 10:00a.m.-11:00a.m.), 4th-8th Dec, 9th-11th Jul.
+
+Audio: sentence-01.wav through sentence-08.wav are locally synthesized British English sentences using Microsoft edge-tts, voice en-GB-SoniaNeural, rate -10%, saved as 16-bit mono 24 kHz PCM WAVE. These static recordings work without a speech API key or browser-installed English voice. Sentences correspond to schoolEvents order in scripts/school-events-bank.mjs. Transcripts are shown only after submission.

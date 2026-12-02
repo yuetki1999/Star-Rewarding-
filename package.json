@@ -18,6 +18,8 @@
     "test:hair": "node tests/hairstyles.mjs",
     "test:study:cooking": "node tests/cooking-vocabulary.mjs",
     "test:study:grammar": "node tests/bk5a-grammar.mjs",
+    "test:study:units": "node tests/new-study-units-assets.mjs",
+    "test:study:units:api": "node tests/new-study-units.mjs",
     "test:classmates": "node tests/classmates.mjs"
   },
   "dependencies": {

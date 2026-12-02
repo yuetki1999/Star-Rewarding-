@@ -45,13 +45,13 @@ const student = await login("student-02"),
 const token = student.sessionToken;
 try {
   check(
-    older.selfStudy.exercises.filter((e) => e.family === "grammar").length ===
+    older.selfStudy.exercises.filter((e) => e.family === "grammar" && e.format !== "prepositions" && e.unitId !== "prepositions").length ===
       2 && younger.selfStudy.exercises.every((e) => e.family !== "grammar"),
     "Only P5 receives the two grammar sets",
   );
   check(
     student.selfStudy.exercises
-      .filter((e) => e.family === "grammar")
+      .filter((e) => e.family === "grammar" && e.format !== "prepositions" && e.unitId !== "prepositions")
       .every((e) => e.questionCount === 10),
     "Each set has ten questions",
   );

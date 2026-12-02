@@ -1,42 +1,63 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CalendarDays,
   Camera,
   Check,
   ChefHat,
+  Flag,
   Headphones,
   Pencil,
   RotateCcw,
+  Sparkles,
   Star,
-  Volume2,
 } from "lucide-react";
 import type { StudyResponse } from "./self-study";
+import {
+  EventPhoto,
+  MonthCalendar,
+  NumeralTile,
+  SentenceAudio,
+  answersMatch,
+  audioFolder,
+  type CalendarCue,
+} from "./study-media";
 import "./vocabulary.css";
+
 type Lang = "zh" | "en";
+
 export type VocabularyQuestion = {
   photo: number;
   audioIndex: number;
   hintLength: number;
   prompt: string;
+  numeral?: string;
+  blanks?: number;
+  options?: string[];
+  calendar?: CalendarCue | null;
   answerText?: string;
+  acceptedAnswers?: string[];
   transcript?: string;
   explanationZh?: string;
   explanationEn?: string;
 };
+
 export type VocabularyAttempt = {
   id: string;
   exerciseId: string;
   zh: string;
   en: string;
   level: string;
-  family: "vocabulary";
+  family: "vocabulary" | "grammar";
   format: string;
   unit: string;
+  unitId?: string;
   questions: VocabularyQuestion[];
   wordBank?: string[];
 };
+
 export type VocabularyResult = VocabularyAttempt & {
   answers: { text: string }[];
   correct: number;
@@ -47,17 +68,20 @@ export type VocabularyResult = VocabularyAttempt & {
   learningDay: string;
   submittedAt: string;
 };
+
 type ExerciseInfo = {
   id: string;
   zh: string;
   en: string;
   format?: string;
+  unitId?: string;
   descriptionZh: string;
   descriptionEn: string;
   todayPoints: number;
   questionCount: number;
 };
-const photos = [
+
+const cookingPhotos = [
   ["鍋內的雞蛋和沸騰的水", "Eggs in a pot of bubbling water"],
   ["平底鍋內的雞蛋和油", "An egg in a frying pan with oil"],
   ["蒸盤上的魚及水蒸氣", "A fish above water on a steaming rack"],
@@ -69,6 +93,7 @@ const photos = [
   ["水由水壺流入杯內", "Water flowing from a jug into a glass"],
   ["香草由手指間散落湯面", "Small amounts of herbs scattered over soup"],
 ];
+
 export function CookingPhoto({
   index,
   label,
@@ -82,7 +107,7 @@ export function CookingPhoto({
     <div
       role="img"
       aria-label={
-        label ?? photos[index]?.[lang === "zh" ? 0 : 1] ?? "Cooking photo"
+        label ?? cookingPhotos[index]?.[lang === "zh" ? 0 : 1] ?? "Cooking photo"
       }
       className="cooking-photo"
       data-photo={index}
@@ -93,67 +118,82 @@ export function CookingPhoto({
     />
   );
 }
-function SentenceAudio({ index, lang }: { index: number; lang: Lang }) {
-  const player = useRef<HTMLAudioElement>(null);
-  const [slow, setSlow] = useState(false),
-    [error, setError] = useState(false);
-  const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
+
+type UnitMeta = {
+  id: string;
+  className: string;
+  eyebrow: string;
+  titleZh: string;
+  titleEn: string;
+  blurbZh: string;
+  blurbEn: string;
+  sticker: string;
+  icon: typeof BookOpen;
+  preview: "cooking" | "events" | "numerals" | "calendar";
+};
+
+const UNIT_META: Record<string, UnitMeta> = {
+  "bk5a-ch5": {
+    id: "bk5a-ch5",
+    className: "",
+    eyebrow: "P5 · BK 5A · CHAPTER 5",
+    titleZh: "Cooking Lab 烹飪詞彙小廚房",
+    titleEn: "Cooking Lab",
+    blurbZh: "10 個 cooking verbs，4 種方式，學會再用。",
+    blurbEn: "10 cooking verbs. Four ways to learn and use them.",
+    sticker: "VOCAB\nKITCHEN ✦",
+    icon: ChefHat,
+    preview: "cooking",
+  },
+  "school-events": {
+    id: "school-events",
+    className: "unit-school-events",
+    eyebrow: "SCHOOL EVENTS",
+    titleZh: "校園活動詞彙 School Events",
+    titleEn: "School Events",
+    blurbZh: "8 個校園活動，5 種練習：配對、串字、填空、聆聽及讀提示。",
+    blurbEn:
+      "Eight school events. Five ways to match, spell, complete, listen and use clues.",
+    sticker: "SCHOOL\nEVENTS ✦",
+    icon: Flag,
+    preview: "events",
+  },
+  "ordinal-numbers": {
+    id: "ordinal-numbers",
+    className: "unit-ordinals",
+    eyebrow: "ORDINAL NUMBERS · 1ST–31ST",
+    titleZh: "序數詞 1st–31st",
+    titleEn: "Ordinal Numbers",
+    blurbZh: "學習 first 到 thirty-first。看日曆、聽句子，練習特別容易錯的拼法。",
+    blurbEn:
+      "Learn first to thirty-first. Use calendars and listening, and watch the tricky spellings.",
+    sticker: "1st–31st\nORDINALS ✦",
+    icon: CalendarDays,
+    preview: "numerals",
+  },
+  prepositions: {
+    id: "prepositions",
+    className: "unit-prepositions",
+    eyebrow: "DATES & PREPOSITIONS",
+    titleZh: "日期介詞 on / from / to / of",
+    titleEn: "Date prepositions",
+    blurbZh: "用 on、of、from、to 說出日期和時間，例如 Fun Day 和 English Camp。",
+    blurbEn:
+      "Use on, of, from and to with dates and times, including Fun Day and English Camp.",
+    sticker: "ON FROM\nTO OF ✦",
+    icon: Sparkles,
+    preview: "calendar",
+  },
+};
+
+function unitOf(exercises: ExerciseInfo[]) {
   return (
-    <div className="cooking-audio">
-      <span className="cooking-audio-icon">
-        <Headphones size={31} />
-      </span>
-      <h4>{t("聽一聽這個句子", "Listen to the sentence")}</h4>
-      <audio
-        ref={player}
-        key={index}
-        controls
-        preload="none"
-        src={`${import.meta.env.BASE_URL}cooking/sentence-${String(index + 1).padStart(2, "0")}.wav`}
-        aria-label={t("英語句子錄音", "English sentence recording")}
-        onLoadedMetadata={() => {
-          if (player.current) player.current.playbackRate = slow ? 0.75 : 1;
-        }}
-        onError={() => setError(true)}
-      />
-      <div>
-        <button
-          type="button"
-          className="button secondary"
-          onClick={() => {
-            if (player.current) {
-              player.current.currentTime = 0;
-              player.current.playbackRate = slow ? 0.75 : 1;
-              void player.current.play().catch(() => setError(true));
-            }
-          }}
-        >
-          <Volume2 size={16} />
-          {t("播放／重播", "Play / Replay")}
-        </button>
-        <button
-          type="button"
-          className="button secondary"
-          aria-pressed={slow}
-          onClick={() => {
-            setSlow(!slow);
-            if (player.current) player.current.playbackRate = !slow ? 0.75 : 1;
-          }}
-        >
-          {slow ? t("慢速 0.75×", "Slow 0.75×") : t("正常 1×", "Normal 1×")}
-        </button>
-      </div>
-      {error && (
-        <p role="alert">
-          {t(
-            "錄音暫時未能播放，請檢查網絡後重試。",
-            "Audio could not play. Check your connection and try again.",
-          )}
-        </p>
-      )}
-    </div>
+    UNIT_META[exercises[0]?.unitId ?? ""] ??
+    UNIT_META[exercises[0]?.id?.includes("bk5a-ch5") ? "bk5a-ch5" : ""] ??
+    UNIT_META["school-events"]
   );
 }
+
 export function VocabularyUnit({
   exercises,
   lang,
@@ -167,47 +207,59 @@ export function VocabularyUnit({
 }) {
   if (!exercises.length) return null;
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
+  const unit = unitOf(exercises);
+  const Icon = unit.icon;
   const icons: Record<string, typeof BookOpen> = {
     match: BookOpen,
     spell: Camera,
     cloze: Pencil,
     listen: Headphones,
+    "listen-choose": Headphones,
+    clues: Sparkles,
+    "calendar-choose": CalendarDays,
+    "calendar-spell": Pencil,
+    prepositions: Flag,
   };
   return (
-    <section className="cooking-unit" aria-labelledby="cooking-unit-title">
+    <section
+      className={"cooking-unit " + unit.className}
+      aria-labelledby={unit.id + "-title"}
+    >
       <div className="cooking-unit-heading">
         <div>
-          <span className="study-eyebrow">P5 · BK 5A · CHAPTER 5</span>
-          <h3 id="cooking-unit-title">
-            <ChefHat size={30} />
-            {t("Cooking Lab 烹飪詞彙小廚房", "Cooking Lab")}
+          <span className="study-eyebrow">{unit.eyebrow}</span>
+          <h3 id={unit.id + "-title"}>
+            <Icon size={30} />
+            {t(unit.titleZh, unit.titleEn)}
           </h3>
-          <p>
-            {t(
-              "10 個 cooking verbs，4 種方式，學會再用。",
-              "10 cooking verbs. Four ways to learn and use them.",
-            )}
-          </p>
+          <p>{t(unit.blurbZh, unit.blurbEn)}</p>
         </div>
-        <span className="cooking-sticker">
-          VOCAB
-          <br />
-          KITCHEN ✦
-        </span>
+        <span className="cooking-sticker">{unit.sticker}</span>
       </div>
       <div className="cooking-unit-photos" aria-hidden="true">
-        {[0, 1, 4].map((i) => (
-          <CookingPhoto key={i} index={i} />
-        ))}
+        {unit.preview === "cooking" &&
+          [0, 1, 4].map((i) => <CookingPhoto key={i} index={i} />)}
+        {unit.preview === "events" &&
+          [0, 1, 4].map((i) => <EventPhoto key={i} index={i} />)}
+        {unit.preview === "numerals" &&
+          ["1st", "21st", "31st"].map((n) => (
+            <NumeralTile key={n} value={n} />
+          ))}
+        {unit.preview === "calendar" && (
+          <MonthCalendar
+            lang={lang}
+            calendar={{ year: 2026, month: 11, day: 21, label: "Fun Day" }}
+          />
+        )}
       </div>
       <div className="cooking-mode-grid">
         {exercises.map((e, i) => {
-          const Icon = icons[e.format ?? "match"] ?? BookOpen;
+          const ModeIcon = icons[e.format ?? "match"] ?? BookOpen;
           return (
             <article className={"cooking-mode mode-" + i} key={e.id}>
               <div className="cooking-mode-top">
                 <span>
-                  <Icon size={22} />
+                  <ModeIcon size={22} />
                 </span>
                 <small>
                   {e.questionCount} {t("題", "questions")}
@@ -236,6 +288,74 @@ export function VocabularyUnit({
     </section>
   );
 }
+
+function QuestionVisual({
+  attempt,
+  question,
+  lang,
+  hidePicture,
+}: {
+  attempt: VocabularyAttempt;
+  question: VocabularyQuestion;
+  lang: Lang;
+  hidePicture?: boolean;
+}) {
+  const unitId = attempt.unitId;
+  const format = attempt.format;
+  if (format === "listen" || format === "listen-choose") {
+    return (
+      <SentenceAudio
+        folder={audioFolder(unitId)}
+        index={question.audioIndex}
+        lang={lang}
+      />
+    );
+  }
+  if (hidePicture) return null;
+  if (question.calendar && (format.startsWith("calendar") || unitId === "prepositions")) {
+    return <MonthCalendar calendar={question.calendar} lang={lang} />;
+  }
+  if (unitId === "ordinal-numbers" || question.numeral) {
+    return <NumeralTile value={question.numeral || ""} />;
+  }
+  if (unitId === "school-events") {
+    return <EventPhoto index={question.photo} label={question.answerText} />;
+  }
+  return <CookingPhoto index={question.photo} lang={lang} />;
+}
+
+function PromptBlanks({
+  prompt,
+  values,
+}: {
+  prompt: string;
+  values: string[];
+}) {
+  const parts = prompt.split("_____");
+  return (
+    <p className="prep-sentence">
+      {parts.map((part, i) => (
+        <span key={i}>
+          {part}
+          {i < parts.length - 1 && (
+            <span className={"prep-blank" + (values[i] ? " filled" : "")}>
+              {values[i] || "_____"}
+            </span>
+          )}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function scoreRuleText(total: number, lang: Lang) {
+  const pass = Math.ceil((60 * total) / 100);
+  if (lang === "zh") {
+    return `${total} 題中答對 0–${pass - 1} 題：0 分 · ${pass}–${total - 1} 題：1 分 · ${total} 題全對：2 分。同一練習每日最多 2 分，重做只補進步差額；全部自學練習共用每日 10 分上限。`;
+  }
+  return `0–${pass - 1} of ${total} correct: 0 points · ${pass}–${total - 1}: 1 point · all ${total}: 2 points. Each exercise earns up to 2 daily; retries only top up improvement. All self-study exercises share the daily 10-point cap.`;
+}
+
 export default function VocabularyPractice({
   initialAttempt,
   lang,
@@ -271,9 +391,16 @@ export default function VocabularyPractice({
   const locked = busy || loading,
     frozen = locked || !!submission.current,
     matching = attempt.format === "match",
-    listening = attempt.format === "listen",
+    listening = attempt.format === "listen" || attempt.format === "listen-choose",
+    choosing =
+      attempt.format === "listen-choose" ||
+      attempt.format === "calendar-choose" ||
+      attempt.format === "prepositions",
+    prepositions = attempt.format === "prepositions",
     answered = answers.filter((v) => v.trim()).length;
   const current = attempt.questions[index];
+  const total = attempt.questions.length;
+  const unit = UNIT_META[attempt.unitId ?? ""] ?? UNIT_META["bk5a-ch5"];
   const focus = () =>
     requestAnimationFrame(() => {
       heading.current?.scrollIntoView({ block: "center" });
@@ -289,8 +416,8 @@ export default function VocabularyPractice({
     if (!selected) {
       setNotice(
         t(
-          "請先選擇一個單字，再點相片。",
-          "Choose a word first, then tap a photo.",
+          "請先選擇一個答案，再點配對目標。",
+          "Choose a word first, then tap a picture or number.",
         ),
       );
       return;
@@ -300,20 +427,44 @@ export default function VocabularyPractice({
     );
     setSelected("");
   }
+  function prepositionValues(answer: string, blanks: number) {
+    const parts = answer.trim() ? answer.split(" ") : [];
+    return Array.from({ length: blanks }, (_, i) => parts[i] || "");
+  }
+
+  function pickPreposition(blankIndex: number, word: string) {
+    if (frozen) return;
+    const blanks = current.blanks ?? 1;
+    const next = prepositionValues(answers[index], blanks);
+    next[blankIndex] = word;
+    change(index, next.every(Boolean) ? next.join(" ") : next.join(" "));
+  }
+
+  // Fix answered count for prepositions: require all blanks
+  const fullyAnswered = answers.filter((v, i) => {
+    const needed = attempt.questions[i].blanks ?? 1;
+    const parts = v.trim().split(/\s+/).filter(Boolean);
+    return needed > 1 ? parts.length === needed : v.trim().length > 0;
+  }).length;
+
   async function submit() {
-    if (pending.current || answered !== attempt.questions.length) return;
+    if (pending.current || fullyAnswered !== attempt.questions.length) return;
     pending.current = true;
     setLoading(true);
     setNotice("");
     submission.current ??= {
       action: "study_submit",
       attemptId: attempt.id,
-      answers: answers.map((text) => ({ text })),
+      answers: answers.map((text) => ({ text: text.trim() })),
     };
     try {
       const r = await action(submission.current);
-      if (r?.studyResult?.family === "vocabulary") {
-        setResult(r.studyResult);
+      if (
+        r?.studyResult &&
+        (r.studyResult.family === "vocabulary" ||
+          ("format" in r.studyResult && r.studyResult.format === "prepositions"))
+      ) {
+        setResult(r.studyResult as VocabularyResult);
         submission.current = null;
         focus();
       } else
@@ -337,9 +488,14 @@ export default function VocabularyPractice({
         action: "study_start",
         exerciseId: attempt.exerciseId,
       });
-      if (r?.studyAttempt?.family === "vocabulary") {
-        setAttempt(r.studyAttempt);
-        setAnswers(r.studyAttempt.questions.map(() => ""));
+      if (
+        r?.studyAttempt &&
+        (r.studyAttempt.family === "vocabulary" ||
+          ("format" in r.studyAttempt && r.studyAttempt.format === "prepositions"))
+      ) {
+        const next = r.studyAttempt as VocabularyAttempt;
+        setAttempt(next);
+        setAnswers(next.questions.map(() => ""));
         setIndex(0);
         setSelected("");
         setResult(null);
@@ -352,14 +508,36 @@ export default function VocabularyPractice({
       setLoading(false);
     }
   }
-  const rules = (
-    <p className="cooking-rules">
-      {t(
-        "10 題中答對 0–5 題：0 分 · 6–9 題：1 分 · 10 題全對：2 分。同一練習每日最多 2 分，重做只補進步差額；與時態練習共用每日 10 分上限。",
-        "0–5 of 10 correct: 0 points · 6–9: 1 point · all 10: 2 points. Each exercise earns up to 2 daily; retries only top up improvement. Vocabulary and tenses share the daily 10-point cap.",
-      )}
-    </p>
-  );
+  const rules = <p className="cooking-rules">{scoreRuleText(total, lang)}</p>;
+  const choiceBank =
+    current.options && current.options.length
+      ? current.options
+      : attempt.wordBank ?? [];
+
+  function headingForFormat() {
+    if (prepositions)
+      return t("選出正確的介詞。", "Choose the correct preposition.");
+    if (attempt.format === "listen-choose")
+      return t("聽到哪個詞？請選出來。", "Which word did you hear? Choose it.");
+    if (attempt.format === "calendar-choose")
+      return t(
+        "看日曆，選出正確的序數詞。",
+        "Read the calendar and choose the ordinal number.",
+      );
+    if (attempt.format === "calendar-spell")
+      return t(
+        "看日曆，拼出正確的序數詞。",
+        "Read the calendar and spell the ordinal number.",
+      );
+    if (attempt.format === "clues")
+      return t("讀提示，拼出校園活動名稱。", "Read the clue and spell the school event.");
+    if (listening)
+      return t("聽到哪個 cooking verb？", "Which cooking verb did you hear?");
+    if (attempt.format === "spell")
+      return t("看圖，拼出單字。", "Look and spell the word.");
+    return t("讀句子，填入單字。", "Read and complete the sentence.");
+  }
+
   return (
     <section className="cooking-practice">
       <div className="cooking-practice-heading">
@@ -371,11 +549,13 @@ export default function VocabularyPractice({
           <ArrowLeft size={16} />
           {t("返回練習小徑", "Back to exercises")}
         </button>
-        <span className="study-badge">P5 · {attempt.unit}</span>
+        <span className="study-badge">
+          {attempt.level} · {attempt.unit}
+        </span>
       </div>
       <div className="cooking-practice-title">
         <div>
-          <span className="study-eyebrow">COOKING LAB</span>
+          <span className="study-eyebrow">{unit.eyebrow}</span>
           <h2 ref={heading} tabIndex={-1}>
             {lang === "zh" ? attempt.zh : attempt.en}
           </h2>
@@ -392,10 +572,7 @@ export default function VocabularyPractice({
             <div>
               <h3>
                 {result.correct === result.total
-                  ? t(
-                      "全對！你是詞彙小廚神。",
-                      "Perfect! You are a vocabulary chef.",
-                    )
+                  ? t("全對！做得非常好。", "Perfect! Well done.")
                   : result.percent >= 60
                     ? t(
                         "合格了，繼續向滿分前進！",
@@ -418,8 +595,8 @@ export default function VocabularyPractice({
           <p className="study-result-note">
             {result.targetPoints === 0
               ? t(
-                  "未達 60%，本次不加分。看看圖片及解說，再挑戰一次。",
-                  "Below 60%, so no points this time. Review the pictures and try again.",
+                  "未達 60%，本次不加分。看看解說，再挑戰一次。",
+                  "Below 60%, so no points this time. Review the feedback and try again.",
                 )
               : result.awardedPoints < result.targetPoints
                 ? t(
@@ -433,8 +610,11 @@ export default function VocabularyPractice({
           </p>
           <div className="cooking-review">
             {result.questions.map((q, i) => {
-              const right =
-                result.answers[i].text.trim().toLowerCase() === q.answerText;
+              const right = answersMatch(
+                result.answers[i].text,
+                q.answerText,
+                q.acceptedAnswers,
+              );
               return (
                 <article
                   className={
@@ -443,10 +623,11 @@ export default function VocabularyPractice({
                   }
                   key={i}
                 >
-                  <CookingPhoto
-                    index={q.photo}
+                  <QuestionVisual
+                    attempt={attempt}
+                    question={q}
                     lang={lang}
-                    label={q.answerText}
+                    hidePicture={false}
                   />
                   <div>
                     <small>
@@ -460,11 +641,24 @@ export default function VocabularyPractice({
                       {t("你的答案：", "Your answer: ")}
                       <strong>{result.answers[i].text}</strong>
                     </p>
-                    {attempt.format === "listen" && (
+                    {q.transcript && (
                       <p className="cooking-transcript">{q.transcript}</p>
                     )}
                     {q.prompt && (
-                      <p>{q.prompt.replace("_____", q.answerText ?? "")}</p>
+                      <p>
+                        {q.prompt.includes("_____")
+                          ? q.prompt
+                              .split("_____")
+                              .reduce((acc, part, n, arr) => {
+                                const bits = (q.answerText ?? "").split(" ");
+                                return (
+                                  acc +
+                                  part +
+                                  (n < arr.length - 1 ? bits[n] ?? q.answerText ?? "" : "")
+                                );
+                              }, "")
+                          : q.prompt}
+                      </p>
                     )}
                     <p>{lang === "zh" ? q.explanationZh : q.explanationEn}</p>
                   </div>
@@ -486,22 +680,22 @@ export default function VocabularyPractice({
         <>
           <div className="cooking-progress" role="status">
             {t(
-              `已完成 ${answered} / ${attempt.questions.length} 題`,
-              `${answered} / ${attempt.questions.length} completed`,
+              `已完成 ${fullyAnswered} / ${total} 題`,
+              `${fullyAnswered} / ${total} completed`,
             )}
           </div>
           {matching ? (
             <>
               <p className="cooking-instruction">
                 {t(
-                  "先點一個單字，再點相片配對。可重新選擇；同一單字只會用一次。",
-                  "Choose a word, then tap its photo. Change a match at any time; each word is used once.",
+                  "先點一個答案，再點圖片或數字配對。可重新選擇；同一答案只會用一次。",
+                  "Choose a word, then tap its picture or number. Change a match at any time; each word is used once.",
                 )}
               </p>
               <div
                 className="cooking-word-bank"
                 role="group"
-                aria-label={t("配對單字", "Words to match")}
+                aria-label={t("配對答案", "Words to match")}
               >
                 {attempt.wordBank?.map((w) => (
                   <button
@@ -521,11 +715,11 @@ export default function VocabularyPractice({
               <p className="cooking-match-selection" aria-live="polite">
                 {selected
                   ? t(
-                      `已選「${selected}」，請點相片。`,
-                      `Selected “${selected}”. Tap a photo.`,
+                      `已選「${selected}」，請點配對目標。`,
+                      `Selected “${selected}”. Tap a picture or number.`,
                     )
                   : t(
-                      "選擇上方單字，開始配對。",
+                      "選擇上方答案，開始配對。",
                       "Choose a word above to begin.",
                     )}
               </p>
@@ -539,16 +733,15 @@ export default function VocabularyPractice({
                     disabled={frozen}
                     onClick={() => match(i)}
                     aria-label={t(
-                      `相片 ${i + 1}，${answers[i] || "未配對"}`,
-                      `Photo ${i + 1}, ${answers[i] || "not matched"}`,
+                      `第 ${i + 1} 項，${answers[i] || "未配對"}`,
+                      `Item ${i + 1}, ${answers[i] || "not matched"}`,
                     )}
                   >
-                    <CookingPhoto index={q.photo} lang={lang} />
+                    <QuestionVisual attempt={attempt} question={q} lang={lang} />
                     <span>
                       <small>{String(i + 1).padStart(2, "0")}</small>
                       <strong>
-                        {answers[i] ||
-                          t("配對到這張相片", "Match to this photo")}
+                        {answers[i] || t("配對到這裡", "Match here")}
                       </strong>
                     </span>
                   </button>
@@ -570,7 +763,15 @@ export default function VocabularyPractice({
                     aria-current={i === index ? "step" : undefined}
                     className={
                       (i === index ? "current " : "") +
-                      (answers[i].trim() ? "done" : "")
+                      (i < answers.length &&
+                      (attempt.questions[i].blanks ?? 1) > 1
+                        ? answers[i].trim().split(/\s+/).filter(Boolean)
+                            .length === (attempt.questions[i].blanks ?? 1)
+                          ? "done"
+                          : ""
+                        : answers[i].trim()
+                          ? "done"
+                          : "")
                     }
                     onClick={() => setIndex(i)}
                   >
@@ -580,83 +781,138 @@ export default function VocabularyPractice({
               </div>
               <div className="panel cooking-question">
                 <div className="cooking-question-media">
-                  {listening ? (
-                    <SentenceAudio
-                      key={current.audioIndex}
-                      index={current.audioIndex}
+                  {attempt.format !== "clues" && (
+                    <QuestionVisual
+                      attempt={attempt}
+                      question={current}
                       lang={lang}
                     />
-                  ) : (
-                    <CookingPhoto index={current.photo} lang={lang} />
                   )}
                 </div>
                 <div className="cooking-question-answer">
                   <small>
-                    {t(`第 ${index + 1} 題`, `Question ${index + 1}`)} / 10
+                    {t(`第 ${index + 1} 題`, `Question ${index + 1}`)} / {total}
                   </small>
-                  <h3>
-                    {listening
-                      ? t(
-                          "聽到哪個 cooking verb？",
-                          "Which cooking verb did you hear?",
-                        )
-                      : attempt.format === "spell"
-                        ? t("看圖，拼出單字。", "Look and spell the word.")
-                        : t(
-                            "讀句子，填入單字。",
-                            "Read and complete the sentence.",
-                          )}
-                  </h3>
-                  {current.prompt && (
+                  <h3>{headingForFormat()}</h3>
+                  {current.prompt && prepositions ? (
+                    <PromptBlanks
+                      prompt={current.prompt}
+                      values={prepositionValues(
+                        answers[index],
+                        current.blanks ?? 1,
+                      )}
+                    />
+                  ) : current.prompt ? (
                     <p className="cooking-cloze-sentence">{current.prompt}</p>
-                  )}
-                  <label htmlFor="cooking-answer">
-                    {t("輸入 cooking verb", "Type the cooking verb")}
-                  </label>
-                  <input
-                    id="cooking-answer"
-                    value={answers[index]}
-                    disabled={frozen}
-                    onChange={(e) => change(index, e.target.value)}
-                    maxLength={40}
-                    spellCheck={false}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    placeholder={
-                      attempt.format === "spell"
-                        ? "_ ".repeat(current.hintLength).trim()
-                        : t("在這裡輸入", "Type here")
-                    }
-                    aria-describedby="cooking-answer-hint"
-                  />
-                  <p id="cooking-answer-hint">
-                    {attempt.format === "spell"
-                      ? t(
-                          `${current.hintLength} 個英文字母`,
-                          `${current.hintLength} letters`,
-                        )
-                      : t(
-                          "大小寫皆可。交卷後查看解說。",
-                          "Upper or lower case is fine. Feedback appears after submission.",
-                        )}
-                  </p>
-                  {attempt.format === "cloze" && (
-                    <div
-                      className="cooking-word-bank compact"
-                      role="group"
-                      aria-label={t("單字提示", "Word hints")}
-                    >
-                      {attempt.wordBank?.map((w) => (
+                  ) : null}
+                  {prepositions ? (
+                    <>
+                      {prepositionValues(
+                        answers[index],
+                        current.blanks ?? 1,
+                      ).map((value, blankIndex) => (
+                        <div key={blankIndex}>
+                          {(current.blanks ?? 1) > 1 && (
+                            <p className="prep-blank-label">
+                              {t(
+                                `第 ${blankIndex + 1} 個空格`,
+                                `Blank ${blankIndex + 1}`,
+                              )}
+                            </p>
+                          )}
+                          <div className="prep-options" role="group">
+                            {(current.options ?? ["on", "from", "to", "of"]).map(
+                              (w) => (
+                                <button
+                                  key={w}
+                                  type="button"
+                                  disabled={frozen}
+                                  className={value === w ? "selected" : ""}
+                                  onClick={() =>
+                                    pickPreposition(blankIndex, w)
+                                  }
+                                >
+                                  {w}
+                                </button>
+                              ),
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  ) : choosing ? (
+                    <div className="choice-grid" role="group">
+                      {choiceBank.map((w) => (
                         <button
                           key={w}
+                          type="button"
                           disabled={frozen}
+                          className={answers[index] === w ? "selected" : ""}
                           onClick={() => change(index, w)}
                         >
                           {w}
                         </button>
                       ))}
                     </div>
+                  ) : (
+                    <>
+                      <label htmlFor="cooking-answer">
+                        {attempt.unitId === "school-events"
+                          ? t("輸入校園活動名稱", "Type the school event")
+                          : attempt.unitId === "ordinal-numbers"
+                            ? t("輸入英文序數詞", "Type the ordinal number")
+                            : t("輸入 cooking verb", "Type the cooking verb")}
+                      </label>
+                      <input
+                        id="cooking-answer"
+                        value={answers[index]}
+                        disabled={frozen}
+                        onChange={(e) => change(index, e.target.value)}
+                        maxLength={80}
+                        spellCheck={false}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        placeholder={
+                          attempt.format === "spell" ||
+                          attempt.format === "calendar-spell" ||
+                          attempt.format === "clues"
+                            ? "_ ".repeat(current.hintLength).trim()
+                            : t("在這裡輸入", "Type here")
+                        }
+                        aria-describedby="cooking-answer-hint"
+                      />
+                      <p id="cooking-answer-hint">
+                        {attempt.format === "spell" ||
+                        attempt.format === "calendar-spell" ||
+                        attempt.format === "clues"
+                          ? t(
+                              `${current.hintLength} 個字母或符號，大小寫皆可。`,
+                              `${current.hintLength} letters or marks. Upper or lower case is fine.`,
+                            )
+                          : t(
+                              "大小寫皆可。交卷後查看解說。",
+                              "Upper or lower case is fine. Feedback appears after submission.",
+                            )}
+                      </p>
+                      {attempt.format === "cloze" && (
+                        <div
+                          className="cooking-word-bank compact"
+                          role="group"
+                          aria-label={t("單字提示", "Word hints")}
+                        >
+                          {attempt.wordBank?.map((w) => (
+                            <button
+                              key={w}
+                              disabled={frozen}
+                              onClick={() => change(index, w)}
+                            >
+                              {w}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
@@ -685,7 +941,7 @@ export default function VocabularyPractice({
             ) : (
               <button
                 className="button primary"
-                disabled={locked || answered !== attempt.questions.length}
+                disabled={locked || fullyAnswered !== attempt.questions.length}
                 onClick={() => void submit()}
               >
                 {loading
@@ -696,11 +952,11 @@ export default function VocabularyPractice({
               </button>
             )}
           </div>
-          {answered !== attempt.questions.length && (
+          {fullyAnswered !== attempt.questions.length && (
             <p className="study-form-note">
               {t(
-                "請完成全部 10 題後交卷。",
-                "Complete all 10 questions before submitting.",
+                `請完成全部 ${total} 題後交卷。`,
+                `Complete all ${total} questions before submitting.`,
               )}
             </p>
           )}

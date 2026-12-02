@@ -1,0 +1,145 @@
+import { writeFile } from "node:fs/promises";
+import { allSchoolEventExercises } from "./school-events-bank.mjs";
+import { allOrdinalExercises } from "./ordinal-numbers-bank.mjs";
+import { allPrepositionExercises } from "./prepositions-bank.mjs";
+
+const exercises = [
+  ...allSchoolEventExercises,
+  ...allOrdinalExercises,
+  ...allPrepositionExercises,
+].sort((a, b) => a.sortOrder - b.sortOrder);
+
+const literal = (v) => "'" + String(v).replaceAll("'", "''") + "'";
+
+function row(ex) {
+  const profile = {
+    id: ex.id,
+    zh: ex.zh,
+    en: ex.en,
+    kind: ex.kind,
+    family: ex.family,
+    format: ex.format,
+    level: ex.level,
+    unit: ex.unit,
+    unitId: ex.unitId,
+    descriptionZh: ex.descriptionZh,
+    descriptionEn: ex.descriptionEn,
+  };
+  return `(${literal(ex.id)},${literal(JSON.stringify(profile))}::jsonb,${literal(JSON.stringify(ex.questions))}::jsonb,${ex.sortOrder})`;
+}
+
+const functionSql = `CREATE OR REPLACE FUNCTION public.spark_study_api(p_student text,p_body jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE
+ action text:=p_body->>'action'; ex public.spark_study_exercises%ROWTYPE; a public.spark_study_attempts%ROWTYPE;
+ q jsonb; options jsonb; snapshot jsonb:='[]'::jsonb; chosen jsonb; n integer; answer_index integer; question_total integer; response_text text; answer_norm text; item jsonb;
+ correct_count integer:=0; target integer; earned integer; previous integer; award integer;
+ today date:=(now() AT TIME ZONE 'Asia/Hong_Kong')::date;
+BEGIN
+ -- The parent API authenticates p_student and holds the shared write lock.
+ IF action='study_start' THEN
+  SELECT * INTO ex FROM public.spark_study_exercises WHERE id=p_body->>'exerciseId' AND active;
+  IF ex.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_EXERCISE','__http',404); END IF;
+  IF NOT coalesce((ex.profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+  SELECT * INTO a FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=ex.id AND submitted_at IS NULL;
+  IF a.id IS NULL THEN
+   IF ex.profile->>'family'='grammar' AND ex.profile->>'format'='prepositions' THEN
+    SELECT jsonb_agg(value ORDER BY random()) INTO snapshot FROM jsonb_array_elements(ex.questions);
+   ELSIF ex.profile->>'family'='grammar' THEN
+    snapshot:=ex.questions; -- Preserve the numbered recipe order.
+   ELSIF ex.profile->>'family'='vocabulary' THEN
+    snapshot:='[]'::jsonb;
+    FOR item IN SELECT value FROM jsonb_array_elements(ex.questions) ORDER BY random() LOOP
+     IF jsonb_typeof(item->'options')='array' AND jsonb_array_length(item->'options')>0 THEN
+      SELECT jsonb_agg(value ORDER BY random()) INTO options FROM jsonb_array_elements(item->'options');
+      snapshot:=snapshot||jsonb_build_array(item||jsonb_build_object('options',options));
+     ELSE
+      snapshot:=snapshot||jsonb_build_array(item);
+     END IF;
+    END LOOP;
+   ELSE
+   FOR q IN SELECT value FROM jsonb_array_elements(ex.questions) LOOP
+    SELECT jsonb_agg(value ORDER BY random()) INTO options FROM jsonb_array_elements(q->'options');
+    SELECT ordinality::integer-1 INTO answer_index FROM jsonb_array_elements(options) WITH ORDINALITY WHERE value=q->'options'->(q->>'answer')::integer;
+    snapshot:=snapshot||jsonb_build_array(q||jsonb_build_object('options',options,'answer',answer_index));
+   END LOOP;
+   END IF;
+   INSERT INTO public.spark_study_attempts(id,student_id,exercise_id,exercise_profile,questions)
+     VALUES(gen_random_uuid()::text,p_student,ex.id,ex.profile,snapshot) RETURNING * INTO a;
+  END IF;
+  RETURN jsonb_build_object('studyAttempt',a.exercise_profile||jsonb_build_object('id',a.id,'exerciseId',a.exercise_id,
+   'questions',(SELECT jsonb_agg(value-'answer'-'indicator'-'acceptedAnswers'-'answerText'-'transcript'-'explanationZh'-'explanationEn' ORDER BY ordinality) FROM jsonb_array_elements(a.questions) WITH ORDINALITY))||CASE WHEN a.exercise_profile->>'format' IN ('match','cloze','listen-choose') THEN jsonb_build_object('wordBank',(SELECT jsonb_agg(qv->>'answerText' ORDER BY qv->>'answerText') FROM jsonb_array_elements(a.questions) qv)) ELSE '{}'::jsonb END);
+ ELSIF action='study_submit' THEN
+  SELECT * INTO a FROM public.spark_study_attempts WHERE id=p_body->>'attemptId' AND student_id=p_student FOR UPDATE;
+  IF a.id IS NULL THEN RETURN jsonb_build_object('error','INVALID_ATTEMPT','__http',404); END IF;
+  IF NOT coalesce((a.exercise_profile->>'level')=ANY(public.spark_study_levels(p_student)),false) THEN RETURN jsonb_build_object('error','STUDY_LEVEL_FORBIDDEN','__http',403); END IF;
+  IF a.submitted_at IS NOT NULL THEN
+   IF a.answers IS DISTINCT FROM p_body->'answers' THEN RETURN jsonb_build_object('error','REQUEST_CONFLICT','__http',409); END IF;
+  ELSE
+   IF jsonb_typeof(p_body->'answers') IS DISTINCT FROM 'array' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+   IF jsonb_array_length(p_body->'answers')!=jsonb_array_length(a.questions) THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+   question_total:=jsonb_array_length(a.questions);
+   FOR n IN 0..question_total-1 LOOP
+    q:=a.questions->n; chosen:=p_body->'answers'->n;
+    IF a.exercise_profile->>'family' IN ('vocabulary','grammar') THEN
+     IF jsonb_typeof(chosen) IS DISTINCT FROM 'object' OR jsonb_typeof(chosen->'text') IS DISTINCT FROM 'string' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+     response_text:=lower(btrim(chosen->>'text'));
+     response_text:=replace(replace(replace(response_text,'’',''''),'‘',''''),'‘','''');
+     response_text:=regexp_replace(response_text,'\\s+',' ','g');
+     IF char_length(response_text)=0 OR char_length(response_text)>80 THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+     answer_norm:=lower(btrim(q->>'answerText'));
+     answer_norm:=replace(replace(replace(answer_norm,'’',''''),'‘',''''),'‘','''');
+     answer_norm:=regexp_replace(answer_norm,'\\s+',' ','g');
+     IF response_text=answer_norm
+        OR replace(response_text,'-',' ')=replace(answer_norm,'-',' ')
+        OR (q->'acceptedAnswers') ? response_text
+        OR (q->'acceptedAnswers') ? replace(response_text,'-',' ') THEN
+       correct_count:=correct_count+1;
+     END IF;
+    ELSE
+    IF jsonb_typeof(chosen) IS DISTINCT FROM 'object' OR jsonb_typeof(chosen->'option') IS DISTINCT FROM 'number'
+      OR jsonb_typeof(chosen->'indicator') IS DISTINCT FROM 'number' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+    IF (chosen->>'option') !~ '^[0-3]$' OR (chosen->>'indicator') !~ '^[0-9]{1,2}$' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+    IF (chosen->>'indicator')::integer>=jsonb_array_length(q->'parts') OR q->'parts'->>((chosen->>'indicator')::integer)='_____' THEN RETURN jsonb_build_object('error','INCOMPLETE_EXERCISE','__http',400); END IF;
+    IF chosen->'option'=q->'answer' AND chosen->'indicator'=q->'indicator' THEN correct_count:=correct_count+1; END IF;
+    END IF;
+   END LOOP;
+   target:=CASE WHEN correct_count=question_total THEN 2 WHEN correct_count*100>=60*question_total THEN 1 ELSE 0 END;
+   SELECT coalesce(sum(awarded_points),0) INTO earned FROM public.spark_study_attempts WHERE student_id=p_student AND learning_day=today;
+   SELECT coalesce(sum(awarded_points),0) INTO previous FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=a.exercise_id AND learning_day=today;
+   award:=least(greatest(0,target-previous),greatest(0,10-earned));
+   UPDATE public.spark_study_attempts SET answers=p_body->'answers',correct=correct_count,target_points=target,
+    awarded_points=award,learning_day=today,submitted_at=now() WHERE id=a.id RETURNING * INTO a;
+   IF award>0 THEN
+    INSERT INTO public.spark_ledger(id,student_id,delta,category,reason,note,actor)
+     VALUES('study-'||a.id,p_student,award,'self_study',a.exercise_id,correct_count||'/'||question_total||' · '||(a.exercise_profile->>'level')||' English · '||(a.exercise_profile->>'en'),p_student);
+    UPDATE public.spark_students SET balance=balance+award WHERE id=p_student;
+   END IF;
+  END IF;
+  RETURN jsonb_build_object('studyResult',a.exercise_profile||jsonb_build_object('id',a.id,'exerciseId',a.exercise_id,
+   'questions',a.questions,'answers',a.answers,'correct',a.correct,'total',jsonb_array_length(a.questions),'percent',a.correct*100/jsonb_array_length(a.questions),
+   'targetPoints',a.target_points,'awardedPoints',a.awarded_points,'learningDay',a.learning_day,'submittedAt',a.submitted_at));
+ END IF;
+ RETURN jsonb_build_object('error','INVALID_ACTION','__http',400);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.spark_study_summary(text),public.spark_study_api(text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.spark_study_summary(text),public.spark_study_api(text,jsonb) TO service_role;
+`;
+
+const sql = `-- School events vocabulary, ordinal numbers, and date prepositions (on / from / to / of).
+-- P3 and P5 each receive a copy so grade access stays on profile.level.
+-- Scoring is unchanged: 100% = 2 marks, 60% or above = 1 mark, below 60% = 0.
+-- All self-study exercises still share the daily 10-mark cap.
+
+ALTER TABLE public.spark_study_exercises DROP CONSTRAINT spark_study_exercises_questions_check;
+ALTER TABLE public.spark_study_exercises ADD CONSTRAINT spark_study_exercises_questions_check CHECK(jsonb_array_length(questions) IN (5,8,10));
+
+INSERT INTO public.spark_study_exercises(id,profile,questions,sort_order) VALUES
+${exercises.map(row).join(",\n")};
+
+${functionSql}
+`;
+
+const path = new URL("../supabase/migrations/20261202040000_school_events_ordinals_prepositions.sql", import.meta.url);
+await writeFile(path, sql);
+console.log("wrote", path.pathname, "exercises", exercises.length, "bytes", sql.length);

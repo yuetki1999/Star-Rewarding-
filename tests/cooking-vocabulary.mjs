@@ -50,7 +50,7 @@ const learner = await login("student-02"),
 const token = learner.sessionToken;
 try {
   const catalog = learner.selfStudy.exercises.filter(
-    (e) => e.family === "vocabulary",
+    (e) => e.family === "vocabulary" && (e.unitId === "bk5a-ch5" || e.unit === "BK 5A · Ch.5"),
   );
   check(
     catalog.length === 4 &&
@@ -63,8 +63,12 @@ try {
     "Four P5 BK5A Ch5 modes have ten questions each",
   );
   check(
-    p5.selfStudy.exercises.filter((e) => e.family === "vocabulary").length ===
-      4 && younger.selfStudy.exercises.every((e) => e.family !== "vocabulary"),
+    p5.selfStudy.exercises.filter(
+      (e) => e.unitId === "bk5a-ch5" || e.unit === "BK 5A · Ch.5",
+    ).length === 4 &&
+      younger.selfStudy.exercises.every(
+        (e) => e.unitId !== "bk5a-ch5" && e.unit !== "BK 5A · Ch.5",
+      ),
     "P5 receives the cooking unit; P3 does not",
   );
   check(

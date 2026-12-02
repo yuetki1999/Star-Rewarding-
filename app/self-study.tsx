@@ -33,6 +33,7 @@ type Exercise = {
   family?: string;
   format?: string;
   unit?: string;
+  unitId?: string;
   level: string;
   descriptionZh: string;
   descriptionEn: string;
@@ -144,20 +145,30 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
       if (r?.studyAttempt) {
         const a = r.studyAttempt;
         setLevel(a.level);
+        if (
+          a.family === "grammar" &&
+          "format" in a &&
+          a.format === "prepositions"
+        ) {
+          setVocabulary(a as unknown as VocabularyAttempt);
+          setAttempt(null);
+          setResult(null);
+          return;
+        }
         if (a.family === "grammar") {
-          setGrammar(a);
+          setGrammar(a as GrammarAttempt);
           setAttempt(null);
           setResult(null);
           return;
         }
         if (a.family === "vocabulary") {
-          setVocabulary(a);
+          setVocabulary(a as VocabularyAttempt);
           setAttempt(null);
           setResult(null);
           return;
         }
-        setAttempt(a);
-        setAnswers(a.questions.map(() => ({ option: null, indicator: null })));
+        setAttempt(a as Attempt);
+        setAnswers((a as Attempt).questions.map(() => ({ option: null, indicator: null })));
         setIndex(0);
         setResult(null);
         submission.current = null;
@@ -186,7 +197,7 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
         r.studyResult.family !== "vocabulary" &&
         r.studyResult.family !== "grammar"
       ) {
-        setResult(r.studyResult);
+        setResult(r.studyResult as Result);
         setAttempt(null);
         submission.current = null;
         focusHeading();
@@ -426,14 +437,42 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
           </div>
           <VocabularyUnit
             exercises={visibleExercises.filter(
-              (e) => e.family === "vocabulary",
+              (e) =>
+                e.family === "vocabulary" &&
+                (e.unitId === "bk5a-ch5" || (!e.unitId && e.unit === "BK 5A · Ch.5")),
+            )}
+            lang={lang}
+            busy={locked}
+            onStart={(id) => void start(id)}
+          />
+          <VocabularyUnit
+            exercises={visibleExercises.filter(
+              (e) => e.unitId === "school-events",
+            )}
+            lang={lang}
+            busy={locked}
+            onStart={(id) => void start(id)}
+          />
+          <VocabularyUnit
+            exercises={visibleExercises.filter(
+              (e) => e.unitId === "ordinal-numbers",
+            )}
+            lang={lang}
+            busy={locked}
+            onStart={(id) => void start(id)}
+          />
+          <VocabularyUnit
+            exercises={visibleExercises.filter(
+              (e) => e.unitId === "prepositions" || e.format === "prepositions",
             )}
             lang={lang}
             busy={locked}
             onStart={(id) => void start(id)}
           />
           <GrammarUnit
-            exercises={visibleExercises.filter((e) => e.family === "grammar")}
+            exercises={visibleExercises.filter(
+              (e) => e.family === "grammar" && e.format !== "prepositions",
+            )}
             lang={lang}
             busy={locked}
             onStart={(id) => void start(id)}
@@ -448,14 +487,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 )}
               </h3>
               {rewardRules}
-              {selectedLevel === "P5" && (
-                <p>
-                  {t(
-                    "詞彙及文法練習：每組 10 題，0–5 題正確加 0 分，6–9 題加 1 分，全對加 2 分。",
-                    "Vocabulary and grammar: 10 questions per set. 0–5 correct earns 0 points, 6–9 earns 1, and all correct earns 2.",
-                  )}
-                </p>
-              )}
+              <p>
+                {t(
+                  "校園活動練習每組 8 題：答對 5–7 題得 1 分，全對得 2 分，少於 5 題得 0 分。序數詞、日期介詞、烹飪詞彙及文法練習每組 10 題：6–9 題得 1 分，全對得 2 分，少於 6 題得 0 分。",
+                  "School Events has 8 questions per set: 5–7 correct earns 1 point, all 8 earn 2, and fewer than 5 earn 0. Ordinal numbers, prepositions, cooking vocabulary and grammar have 10 questions: 6–9 earn 1, all 10 earn 2, and fewer than 6 earn 0.",
+                )}
+              </p>
               <p>
                 {t(
                   "同一練習每日最多 2 分；重做只補進步差額。全園地每日最多 10 分，達上限仍可練習。",

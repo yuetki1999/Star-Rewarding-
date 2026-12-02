@@ -526,3 +526,186 @@
     flex-wrap: wrap;
   }
 }
+
+.cooking-unit.unit-school-events {
+  border-color: #c9ddf5;
+  background: linear-gradient(130deg, #eef6ff, #fff6ec 60%, #f3eaff);
+}
+.cooking-unit.unit-school-events .cooking-unit-heading h3 { color: #3f6eab; }
+.cooking-unit.unit-ordinals {
+  border-color: #d7e8c8;
+  background: linear-gradient(130deg, #f3fbe9, #fff8e8 60%, #eef4ff);
+}
+.cooking-unit.unit-ordinals .cooking-unit-heading h3 { color: #4c7a3a; }
+.cooking-unit.unit-prepositions {
+  border-color: #e4d2f3;
+  background: linear-gradient(130deg, #f7efff, #fff4f0 60%, #eef8ff);
+}
+.cooking-unit.unit-prepositions .cooking-unit-heading h3 { color: #6b4ea3; }
+.cooking-mode.mode-4 {
+  background: #fff8e8;
+  border-color: #ead7a8;
+}
+.mode-4 .cooking-mode-top > span {
+  background: #fbe8b9;
+  color: #9a7430;
+}
+.event-photo {
+  aspect-ratio: 1;
+  width: 100%;
+  background-size: 400% 200%;
+  background-repeat: no-repeat;
+  background-color: #e8f3ff;
+  border-radius: 16px;
+}
+.cooking-unit-photos .event-photo {
+  aspect-ratio: 1.9;
+  border-radius: 18px;
+  background-size: 400% 380%;
+}
+.numeral-tile {
+  aspect-ratio: 1;
+  width: 100%;
+  min-height: 110px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #fff7d6, #ffe3c2);
+  border: 3px solid #f0c56b;
+  color: #9a4d1f;
+}
+.numeral-tile strong {
+  font-size: clamp(32px, 8vw, 54px);
+  letter-spacing: 0.5px;
+}
+.cooking-unit-photos .numeral-tile {
+  aspect-ratio: 1.4;
+  min-height: 0;
+}
+.cooking-unit-photos .numeral-tile strong { font-size: 28px; }
+.study-calendar {
+  background: #fffdf8;
+  border: 2px solid #efd3b0;
+  border-radius: 22px;
+  padding: 14px 14px 16px;
+  width: 100%;
+}
+.study-calendar-label {
+  display: inline-block;
+  background: #ffe08a;
+  color: #7a4b12;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 10px;
+  margin-bottom: 8px;
+}
+.study-calendar h4 {
+  margin: 0 0 10px;
+  color: #8a4f2c;
+  font-size: 20px;
+  text-align: center;
+}
+.study-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.study-calendar-weekday {
+  text-align: center;
+  font-size: 11px;
+  color: #b08a72;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+.study-calendar-day {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: #5c4638;
+  border-radius: 50%;
+  min-height: 28px;
+}
+.study-calendar-day.empty { visibility: hidden; }
+.study-calendar-day.circled {
+  background: #ffe08a;
+  color: #7a4b12;
+  font-weight: 800;
+}
+.study-calendar-day.focus {
+  background: #ff8a4c;
+  color: #fff;
+  box-shadow: 0 0 0 3px #ffd0b5;
+}
+.prep-sentence {
+  font-size: 22px;
+  line-height: 1.8;
+  color: #534266;
+  margin: 8px 0 16px;
+}
+.prep-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  min-height: 48px;
+  margin: 0 4px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  border: 2px dashed #b89ed6;
+  background: #f7efff;
+  color: #6b4ea3;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.prep-blank.filled {
+  border-style: solid;
+  background: #6b4ea3;
+  color: #fff;
+}
+.prep-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 16px;
+}
+.prep-options button,
+.choice-grid button {
+  min-width: 88px;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  border: 2px solid #dcc9ef;
+  background: #fff;
+  color: #5b3f86;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.prep-options button.selected,
+.choice-grid button.selected {
+  background: #6b4ea3;
+  border-color: #6b4ea3;
+  color: #fff;
+}
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.choice-grid button {
+  min-height: 58px;
+  text-align: center;
+}
+.prep-blank-label {
+  font-size: 13px;
+  color: #9478b6;
+  margin: 8px 0 0;
+}
+@media (max-width: 720px) {
+  .choice-grid { grid-template-columns: 1fr; }
+  .prep-sentence { font-size: 19px; }
+  .cooking-mode-grid { grid-template-columns: 1fr; }
+}

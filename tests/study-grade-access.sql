@@ -12,7 +12,7 @@ BEGIN
  UPDATE public.spark_students SET class='3B' WHERE id='student-02';
  result:=public.spark_api(learner,'{"action":"read"}');
  ASSERT result->'selfStudy'->'allowedLevels'='["P3"]'::jsonb,'3B allowed level is P3';
- ASSERT jsonb_array_length(result->'selfStudy'->'exercises')=3 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'selfStudy'->'exercises') e WHERE e->>'level'!='P3'),'3B receives only three P3 exercises';
+ ASSERT jsonb_array_length(result->'selfStudy'->'exercises')=13 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'selfStudy'->'exercises') e WHERE e->>'level'!='P3'),'3B receives only P3 exercises';
  result:=public.spark_api(learner,jsonb_build_object('action','study_start','exerciseId','p5-simple-present','classId','5Blue','level','P5','studentId','student-01'));
  ASSERT result->>'error'='STUDY_LEVEL_FORBIDDEN' AND (result->>'__http')::integer=403,'Forged grade and identity cannot start P5 as P3';
  ASSERT (SELECT count(*)=before_attempts FROM public.spark_study_attempts WHERE student_id='student-02'),'Rejected start creates no attempt';
@@ -31,7 +31,7 @@ BEGIN
   UPDATE public.spark_students SET class=c WHERE id='student-02';
   result:=public.spark_api(learner,'{"action":"read"}');
   ASSERT result->'selfStudy'->'allowedLevels'='["P5"]'::jsonb,'Every P5 class only has P5 access';
-  ASSERT jsonb_array_length(result->'selfStudy'->'exercises')=12 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'selfStudy'->'exercises') e WHERE e->>'level'!='P5'),'Every P5 class receives twelve P5 sets';
+  ASSERT jsonb_array_length(result->'selfStudy'->'exercises')=22 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'selfStudy'->'exercises') e WHERE e->>'level'!='P5'),'Every P5 class receives the P5 sets';
  END LOOP;
  result:=public.spark_api(learner,'{"action":"study_start","exerciseId":"p3-simple-present"}');
  ASSERT result->>'error'='STUDY_LEVEL_FORBIDDEN','P5 cannot resume a pending P3 attempt';
@@ -54,7 +54,7 @@ BEGIN
  END LOOP;
  UPDATE public.spark_students SET class='7A' WHERE id='student-02';
  result:=public.spark_api(learner,'{"action":"read"}');
- ASSERT result->'selfStudy'->'allowedLevels'='["P3","P5"]'::jsonb AND jsonb_array_length(result->'selfStudy'->'exercises')=15,'Fictional 7A test class keeps both levels';
+ ASSERT result->'selfStudy'->'allowedLevels'='["P3","P5"]'::jsonb AND jsonb_array_length(result->'selfStudy'->'exercises')=35,'Fictional 7A test class keeps both levels';
  ASSERT public.spark_study_levels('missing')=ARRAY[]::text[],'Unknown student gets no levels';
  ASSERT NOT has_function_privilege('anon','public.spark_study_levels(text)','EXECUTE'),'Internal grade helper is not public';
  ASSERT NOT has_function_privilege('authenticated','public.spark_study_api(text,jsonb)','EXECUTE'),'Client cannot bypass authenticated API';

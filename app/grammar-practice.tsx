@@ -216,7 +216,7 @@ export default function GrammarPractice({
     try {
       const r = await action(submission.current);
       if (r?.studyResult?.family === "grammar") {
-        setResult(r.studyResult);
+        setResult(r.studyResult as GrammarResult);
         focus();
       } else
         setNotice(
