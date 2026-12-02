@@ -15,7 +15,7 @@ BEGIN
  ASSERT n=10,'All ten P3-only sets are covered';
  UPDATE public.spark_students SET class='5A' WHERE id='__p3_only_fixture';
  result:=public.spark_api(learner,'{"action":"read"}');
- ASSERT jsonb_array_length(result->'selfStudy'->'exercises')=12,'P5 retains twelve eligible exercises';
+ ASSERT jsonb_array_length(result->'selfStudy'->'exercises')=16,'P5 has sixteen eligible exercises including Healthy Eating';
  ASSERT NOT EXISTS(SELECT 1 FROM jsonb_array_elements(result->'selfStudy'->'exercises')e WHERE e->>'unitId' IN ('school-events','ordinal-numbers','prepositions')),'P5 catalogue has none of the three units';
  FOR ex IN SELECT * FROM public.spark_study_exercises WHERE profile->>'unitId' IN ('school-events','ordinal-numbers','prepositions') LOOP
   result:=public.spark_api(learner,jsonb_build_object('action','study_start','exerciseId',ex.id,'classId','3B','level','P3'));

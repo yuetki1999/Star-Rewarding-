@@ -46,7 +46,7 @@ const token = student.sessionToken;
 try {
   check(
     older.selfStudy.exercises.filter((e) => e.family === "grammar" && e.format !== "prepositions" && e.unitId !== "prepositions").length ===
-      2 && younger.selfStudy.exercises.every((e) => e.family !== "grammar"),
+      2 && younger.selfStudy.exercises.every((e) => e.family !== "grammar" || e.unitId === "prepositions"),
     "Only P5 receives the two grammar sets",
   );
   check(

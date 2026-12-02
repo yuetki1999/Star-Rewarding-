@@ -14,6 +14,11 @@ import {
   Trophy,
 } from "lucide-react";
 import "./self-study.css";
+import HealthyPractice, {
+  HealthyUnit,
+  type HealthyAttempt,
+  type HealthyState,
+} from "./healthy-eating";
 import GrammarPractice, {
   GrammarUnit,
   type GrammarAttempt,
@@ -91,6 +96,8 @@ export type StudySummary = {
 export type StudyResponse = {
   studyAttempt?: Attempt | VocabularyAttempt | GrammarAttempt;
   studyResult?: Result | VocabularyResult | GrammarResult;
+  healthyState?: HealthyState;
+  studySpeech?: { correct: boolean; heard: string };
 };
 type Props = {
   summary: StudySummary;
@@ -102,6 +109,7 @@ type Props = {
 export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const [vocabulary, setVocabulary] = useState<VocabularyAttempt | null>(null);
+  const [healthy, setHealthy] = useState<HealthyAttempt | null>(null);
   const [grammar, setGrammar] = useState<GrammarAttempt | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [answers, setAnswers] = useState<Choice[]>([]);
@@ -167,6 +175,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
           return;
         }
         if (a.family === "vocabulary") {
+          if (a.unitId === "healthy-eating") {
+            setHealthy(a as HealthyAttempt);
+            setAttempt(null);
+            setResult(null);
+            return;
+          }
           setVocabulary(a as VocabularyAttempt);
           setAttempt(null);
           setResult(null);
@@ -257,6 +271,21 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
           setGrammar(null);
           focusHeading();
         }}
+      />
+    );
+  if (healthy)
+    return (
+      <HealthyPractice
+        key={healthy.id}
+        initialAttempt={healthy}
+        lang={lang}
+        busy={busy}
+        action={action}
+        onBack={() => {
+          setHealthy(null);
+          focusHeading();
+        }}
+        onRetry={(id) => void start(id)}
       />
     );
   if (vocabulary)
@@ -480,6 +509,14 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
             busy={locked}
             onStart={(id) => void start(id)}
           />
+          <HealthyUnit
+            exercises={visibleExercises.filter(
+              (e) => e.unitId === "healthy-eating",
+            )}
+            lang={lang}
+            busy={locked}
+            onStart={(id) => void start(id)}
+          />
           <GrammarUnit
             exercises={visibleExercises.filter(
               (e) => e.family === "grammar" && e.format !== "prepositions",
@@ -502,10 +539,10 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 {t(
                   selectedLevel === "P3"
                     ? "校園活動每組 8 題：5–7 題正確得 1 分，全對得 2 分，少於 5 題得 0 分。序數／日曆及日期介詞每組 10 題：6–9 題得 1 分，全對得 2 分，少於 6 題得 0 分。"
-                    : "烹飪詞彙及 BK5A 文法每組 10 題：6–9 題正確得 1 分，全對得 2 分，少於 6 題得 0 分。",
+                    : "烹飪詞彙、Healthy Eating 及 BK5A 文法每組 10 題：6–9 題正確得 1 分，全對得 2 分，少於 6 題得 0 分。",
                   selectedLevel === "P3"
                     ? "School Events: 8 questions, 5–7 correct earns 1 point, all 8 earn 2, fewer than 5 earn 0. Ordinals/calendars and prepositions: 10 questions, 6–9 earn 1, all 10 earn 2, fewer than 6 earn 0."
-                    : "Cooking vocabulary and BK5A grammar: 10 questions, 6–9 correct earns 1 point, all 10 earn 2, fewer than 6 earn 0.",
+                    : "Cooking vocabulary, Healthy Eating and BK5A grammar: 10 questions, 6–9 correct earns 1 point, all 10 earn 2, fewer than 6 earn 0.",
                 )}
               </p>
               <p>

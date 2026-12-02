@@ -21,7 +21,8 @@
     "test:study:units": "node tests/new-study-units-assets.mjs",
     "test:study:units:api": "node tests/new-study-units.mjs",
     "test:classmates": "node tests/classmates.mjs",
-    "test:messages": "node tests/messages.mjs"
+    "test:messages": "node tests/messages.mjs",
+    "test:study:healthy": "node tests/healthy-eating.mjs"
   },
   "dependencies": {
     "@zxing/browser": "0.2.1",

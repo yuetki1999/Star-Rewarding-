@@ -1,0 +1,11 @@
+# Healthy Eating media
+
+The 24-cell food atlas was generated with the built-in image_gen tool for this project. It is original educational imagery; the supplied textbook was used to identify vocabulary, not copied or cropped into the app. Cell order is documented in `scripts/healthy-eating-bank.mjs`.
+
+Word and sentence WAV files were synthesized locally with Windows System.Speech, Microsoft Zira Desktop, rate -2. No student voices are included. The vocabulary bank is the script source for regenerating these 48 recordings.
+
+Final image generation prompt:
+
+```
+Use case: scientific-educational. Asset: food vocabulary sprite atlas for a primary-school English game. Create one landscape image with an EXACT 6-column by 4-row evenly spaced grid of 24 equal square cells, no gutters or external margin, 1536x1024 composition. Each cell contains one unmistakable realistic food still life, centered with generous empty space, on the same warm ivory background, soft studio lighting, cheerful appetizing school-friendly photography, no lettering, no numbers, no labels, no frames. Every object entirely inside its cell. Strict reading order left to right then top to bottom: row1 papaya (whole and cut orange half with black seeds), melon (cantaloupe whole and orange cut half), rice (plain white cooked rice in small bowl), cereal (oat flakes in a bowl with a few dry flakes), pasta (plain cooked penne on small plate), cheese (yellow Swiss wedge). row2 yoghurt (plain white yoghurt in unbranded cup), corn (yellow corn cob), pumpkin (orange pumpkin with cut wedge), lettuce (one green lettuce head), beef (raw red boneless steak), pork (raw pale pink pork chop). row3 banana (yellow bunch), grapes (purple grape cluster), dragon fruit (pink fruit and white seeded cut half), biscuits (three round golden plain biscuits), bread (brown loaf with a cut slice), milk (small clear glass of white milk). row4 carrot (two orange carrots), mushrooms (brown mushrooms), chicken (two raw chicken drumsticks), fish (one whole silver fish), lamb (two raw lamb chops with distinctive curved rib bones), spinach (bunch of dark green spinach leaves). Food only, no people, utensils, packages, hands or text. All 24 items must differ visibly, accurate anatomy and geometry, perfect evenly aligned grid.
+```

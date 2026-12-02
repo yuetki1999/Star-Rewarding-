@@ -1,0 +1,695 @@
+.healthy-unit {
+  margin: 32px 0;
+  border: 1px solid #c6e7d1;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #f8fffa;
+  box-shadow: 0 7px 0 #daf0e14a;
+}
+.healthy-unit-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px;
+  background: linear-gradient(110deg, #e2f7dc, #fff8da 70%, #ffebdf);
+}
+.healthy-unit-hero h3 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 32px;
+  margin: 12px 0;
+  color: #3e704b;
+}
+.healthy-unit-hero h3 svg {
+  color: #e58d65;
+}
+.healthy-unit-hero p {
+  color: #647664;
+  line-height: 1.7;
+}
+.healthy-pill {
+  display: inline-flex;
+  padding: 7px 13px;
+  border: 1px solid #c4e6cb;
+  background: #ffffffb3;
+  border-radius: 30px;
+  color: #538061;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.healthy-hero-foods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: rotate(-5deg);
+}
+.healthy-food {
+  aspect-ratio: 1;
+  background-size: 600% 400%;
+  background-repeat: no-repeat;
+  background-color: #fff7e9;
+  border-radius: 20px;
+  flex-shrink: 0;
+}
+.healthy-hero-foods .healthy-food {
+  width: 90px;
+  border: 5px solid white;
+  box-shadow: 0 8px 14px #b4c0a52b;
+}
+.healthy-hero-foods .healthy-food:nth-child(2) {
+  transform: translateY(18px) rotate(14deg);
+}
+.healthy-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 24px;
+}
+.healthy-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  padding: 23px;
+  border: 1px solid #d9e8d5;
+  background: white;
+  min-width: 0;
+}
+.healthy-card-1 {
+  background: #fff6f9;
+  border-color: #f1dce8;
+}
+.healthy-card-2 {
+  background: #fff9e9;
+  border-color: #eddfb5;
+}
+.healthy-card-3 {
+  background: #f1f5ff;
+  border-color: #dae1f5;
+}
+.healthy-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #609c70;
+}
+.healthy-card-icon small {
+  font-weight: 800;
+  opacity: 0.5;
+  letter-spacing: 2px;
+}
+.healthy-card-1 .healthy-card-icon {
+  color: #cd7fa8;
+}
+.healthy-card-2 .healthy-card-icon {
+  color: #c69b43;
+}
+.healthy-card-3 .healthy-card-icon {
+  color: #7896d0;
+}
+.healthy-card h4 {
+  font-size: 21px;
+  margin: 18px 0 9px;
+  color: #4d4c69;
+}
+.healthy-card p {
+  color: #838095;
+  line-height: 1.7;
+  margin: 0 0 22px;
+  font-size: 14px;
+  flex: 1;
+}
+.healthy-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.healthy-card-bottom small {
+  color: #8c879d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+.healthy-card .button {
+  padding: 10px 15px;
+}
+.healthy-practice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.healthy-practice > h2 {
+  font-size: 29px;
+  margin: 22px 0;
+}
+.healthy-practice .study-rules {
+  margin-top: 24px;
+}
+.healthy-quiz {
+  padding: 28px;
+}
+.healthy-question-top {
+  display: flex;
+  justify-content: space-between;
+  color: #6f657f;
+  margin-bottom: 17px;
+}
+.healthy-question-top span {
+  color: #83a68c;
+}
+.healthy-quiz > progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #92c6a0;
+  border: 0;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  appearance: none;
+  overflow: hidden;
+  background: #eee5f7;
+}
+.healthy-quiz > progress::-webkit-progress-bar {
+  background: #eee5f7;
+  border-radius: 12px;
+}
+.healthy-quiz > progress::-webkit-progress-value {
+  background: #a8cea8;
+  border-radius: 12px;
+}
+.healthy-quiz > progress::-moz-progress-bar {
+  background: #a8cea8;
+  border-radius: 12px;
+}
+.healthy-question-content {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(240px, 1.2fr);
+  gap: 30px;
+  align-items: center;
+}
+.healthy-question-content > .healthy-food {
+  width: 100%;
+  max-width: 320px;
+  justify-self: center;
+  border: 6px solid #fff0df;
+}
+.healthy-prompt {
+  font-size: 21px;
+  line-height: 1.7;
+  color: #514565;
+  font-weight: 600;
+}
+.healthy-answer label {
+  display: block;
+  color: #8c7e9c;
+  font-size: 13px;
+  margin: 18px 0 8px;
+}
+.healthy-answer input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 2px solid #dfd1ef;
+  border-radius: 14px;
+  padding: 16px;
+  background: #fdfaff;
+  color: #5f467b;
+  font-size: 20px;
+  min-width: 0;
+}
+.healthy-answer input:focus {
+  outline: 3px solid #e9dbfa;
+  border-color: #a788cd;
+}
+.healthy-word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.healthy-word-bank small {
+  width: 100%;
+  font-size: 12px;
+  color: #8d819a;
+}
+.healthy-word-bank button {
+  padding: 7px 12px;
+  background: #f6f1ff;
+  color: #8e72b8;
+  border: 1px solid #e6daf5;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.healthy-game-wrap {
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e0d3ed;
+  border-radius: 28px;
+  max-width: 900px;
+  margin: 0 auto;
+  box-shadow: 0 6px 0 #dfd1ef55;
+}
+.healthy-game-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.healthy-game-score > span {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #9a8ba6;
+}
+.healthy-game-score strong {
+  display: block;
+  color: #655077;
+  font-size: 20px;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+.healthy-game-score > span:first-child strong {
+  font-size: 28px;
+  color: #64916a;
+}
+.healthy-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 18px;
+  padding: 8px 16px;
+  background: #fff5d8;
+  border: 1px solid #f1dcb2;
+}
+.healthy-timer strong {
+  font-size: 29px;
+  margin: 0;
+}
+.healthy-timer.hurry {
+  background: #ffedf0;
+  color: #c5778a;
+}
+.healthy-sky {
+  height: 360px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(#d9f4fc, #edfcfb 72%, #fff9df);
+  isolation: isolate;
+}
+.healthy-cloud {
+  position: absolute;
+  color: #fff;
+  font-size: 100px;
+  opacity: 0.8;
+  z-index: -1;
+  user-select: none;
+}
+.cloud-a {
+  top: -30px;
+  left: -10px;
+}
+.cloud-b {
+  top: 10px;
+  right: 20px;
+  font-size: 130px;
+}
+.cloud-c {
+  top: 95px;
+  left: 34%;
+  font-size: 65px;
+}
+.healthy-ground {
+  position: absolute;
+  bottom: 0;
+  height: 28px;
+  width: 100%;
+  background: #b5dbaa;
+  border-top: 8px solid #cfedb4;
+  border-radius: 50% 50% 0 0;
+}
+.healthy-drop {
+  position: absolute;
+  width: 70px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.healthy-drop .healthy-food {
+  width: 100%;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 4px 7px #576d6626;
+}
+.healthy-drop.caught-or-missed {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.healthy-basket {
+  position: absolute;
+  bottom: 13px;
+  transform: translateX(-50%);
+  width: 100px;
+  filter: drop-shadow(0 6px 3px #748c6b33);
+  pointer-events: none;
+}
+.healthy-basket svg {
+  display: block;
+  width: 100%;
+}
+.healthy-game-overlay {
+  position: absolute;
+  inset: 0;
+  background: #f8fffae8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 25px;
+  color: #5b6e5d;
+  backdrop-filter: blur(3px);
+}
+.healthy-game-medal {
+  font-size: 45px;
+}
+.healthy-game-overlay h3 {
+  font-size: 25px;
+  margin: 12px 0;
+}
+.healthy-game-overlay p {
+  max-width: 450px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+  font-size: 14px;
+}
+.healthy-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding: 20px 14px 0;
+}
+.healthy-controls p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #93859e;
+  max-width: 360px;
+}
+.healthy-joystick {
+  width: 150px;
+  height: 90px;
+  flex-shrink: 0;
+  border-radius: 48px;
+  background: linear-gradient(#f7f0ff, #eee3fd);
+  border: 2px solid #e1d2f4;
+  box-shadow: inset 0 3px 4px #b8a3d626;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.healthy-joystick:focus-visible {
+  outline: 3px solid #ae8ddd;
+}
+.healthy-stick-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 120px;
+  color: #bba4d5;
+  font-size: 22px;
+}
+.healthy-stick-track i {
+  position: absolute;
+  left: 35px;
+  top: -13px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(at 35% 25%, #c8a8f6, #a679d8);
+  border: 3px solid white;
+  box-shadow:
+    0 5px 0 #9470b7,
+    0 8px 8px #8863a938;
+}
+.healthy-finish {
+  display: flex;
+  margin: 20px auto 0;
+}
+.healthy-speaking {
+  text-align: center;
+  max-width: 650px;
+  margin: 0 auto;
+}
+.healthy-speaking > .healthy-food {
+  width: 220px;
+  margin: 0 auto 18px;
+  border: 5px solid #f8e9df;
+}
+.healthy-speaking > p {
+  line-height: 1.8;
+  color: #877b98;
+  font-size: 14px;
+}
+.healthy-word-audio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: #9783b1;
+}
+.healthy-word-audio audio {
+  height: 40px;
+  width: 255px;
+  max-width: 100%;
+}
+.healthy-speaking > .button {
+  margin-top: 12px;
+}
+.healthy-recording {
+  background: #ee98b2 !important;
+  color: white !important;
+  animation: healthyPulse 1.2s infinite;
+}
+.healthy-speech-feedback {
+  color: #679c76;
+  line-height: 1.7;
+  font-size: 14px;
+  min-height: 28px;
+}
+.healthy-mic-note {
+  font-size: 11px !important;
+  color: #998aa7 !important;
+  line-height: 1.7 !important;
+  margin: 18px auto 0;
+  max-width: 530px;
+}
+.healthy-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.healthy-review-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px;
+  min-width: 0;
+}
+.healthy-review-item .healthy-food {
+  width: 72px;
+  border-radius: 14px;
+}
+.healthy-review-item p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 6px 0;
+  color: #8b7d99;
+}
+.healthy-review-item small {
+  font-size: 11px;
+  color: #a391b0;
+}
+.healthy-review-item strong {
+  color: #70977d;
+}
+.healthy-review-item.retry strong {
+  color: #b58b58;
+}
+.healthy-review-item.correct {
+  border-color: #cce5d5;
+}
+.healthy-review-item.retry {
+  border-color: #e9d5b9;
+}
+@keyframes healthyPulse {
+  50% {
+    box-shadow: 0 0 0 7px #ef98b226;
+  }
+}
+@media (max-width: 900px) {
+  .healthy-unit-hero {
+    padding: 24px;
+  }
+  .healthy-hero-foods .healthy-food {
+    width: 65px;
+  }
+  .healthy-hero-foods .healthy-food:last-child {
+    display: none;
+  }
+  .healthy-unit-hero h3 {
+    font-size: 27px;
+  }
+  .healthy-cards {
+    padding: 18px;
+    gap: 14px;
+  }
+  .healthy-card {
+    padding: 20px;
+  }
+  .healthy-card-bottom {
+    flex-wrap: wrap;
+  }
+  .healthy-review {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .healthy-unit-hero {
+    padding: 23px 20px;
+    gap: 10px;
+  }
+  .healthy-unit-hero h3 {
+    font-size: 25px;
+  }
+  .healthy-unit-hero p {
+    font-size: 12px;
+  }
+  .healthy-hero-foods {
+    display: none;
+  }
+  .healthy-cards {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+  .healthy-card {
+    padding: 21px;
+  }
+  .healthy-card-bottom {
+    flex-wrap: nowrap;
+  }
+  .healthy-quiz {
+    padding: 20px 15px;
+  }
+  .healthy-question-content {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .healthy-question-content > .healthy-food {
+    width: 180px;
+  }
+  .healthy-prompt {
+    font-size: 18px;
+  }
+  .healthy-practice > h2 {
+    font-size: 25px;
+  }
+  .healthy-practice-heading .healthy-pill {
+    font-size: 9px;
+  }
+  .healthy-game-wrap {
+    padding: 12px;
+    border-radius: 20px;
+  }
+  .healthy-game-score > span:first-child strong {
+    font-size: 21px;
+  }
+  .healthy-game-score strong {
+    font-size: 16px;
+  }
+  .healthy-game-score > span {
+    font-size: 8px;
+  }
+  .healthy-timer {
+    padding: 7px 10px;
+  }
+  .healthy-timer strong {
+    font-size: 24px;
+  }
+  .healthy-sky {
+    height: 320px;
+    border-radius: 18px;
+  }
+  .healthy-drop {
+    width: 52px;
+  }
+  .healthy-basket {
+    width: 79px;
+    bottom: 15px;
+  }
+  .healthy-controls {
+    gap: 12px;
+    padding: 16px 0 0;
+  }
+  .healthy-controls p {
+    font-size: 10px;
+  }
+  .healthy-joystick {
+    width: 136px;
+    height: 82px;
+  }
+  .healthy-game-overlay {
+    padding: 18px;
+  }
+  .healthy-game-overlay h3 {
+    font-size: 21px;
+  }
+  .healthy-game-overlay p {
+    font-size: 12px;
+  }
+  .healthy-game-overlay .button {
+    font-size: 12px;
+  }
+  .healthy-speaking > .healthy-food {
+    width: 180px;
+  }
+  .healthy-review-item {
+    padding: 14px;
+    gap: 12px;
+  }
+  .healthy-review-item .healthy-food {
+    width: 60px;
+  }
+  .healthy-review-item strong {
+    font-size: 14px;
+  }
+  .healthy-speaking .healthy-mic-note {
+    text-align: left;
+  }
+}
+.healthy-catch-feedback {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 12px 20px;
+  border-radius: 20px;
+  background: #ffffffdb;
+  color: #65856a;
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 5px 0 #b9ddbd66;
+}

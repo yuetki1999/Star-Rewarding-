@@ -115,6 +115,23 @@ Edge Function `verify_jwt=false` 是因為使用獨立的 opaque session 驗證�
 
 原來 ChatGPT Sites 測試版與此版本使用不同後台，沒有自動匯入舊測試流水。
 
+## P5 · Ch.6 Healthy Eating
+
+P5 學生在自學園地可做四款新練習；7A 虛構測試班亦可測試，P3 不開放。圖片中的印刷及手寫補充詞彙共 24 個：papaya, melon, rice, cereal, pasta, cheese, yoghurt, corn, pumpkin, lettuce, beef, pork, banana, grapes, dragon fruit, biscuits, bread, milk, carrot, mushrooms, chicken, fish, lamb, spinach。每次新練習從 24 個詞彙抽 10 題，只洗牌一次；返回同一待交練習會保留題序。
+
+1. **Food from the sky**：60 秒、10 輪，每輪 6 秒。看上方英文，拖住左右搖桿，或使用鍵盤左右鍵移動籃子。每輪三張食物圖，只計一次接取；未接到或接錯當錯誤。開始時間及每輪接取保存於後台，60 秒前不能交成績。離開頁面計時繼續；返回會接續餘下時間，遺漏的輪次不計分，完成後可開新一局再洗牌。
+2. **Look, record & say**：看圖、聽詞彙示範，按錄音讀出英文，可重聽自己的錄音。伺服器核對語音辨識文字，答對才解鎖下一題；錯誤可重試，沒有文字輸入解鎖途徑。已答對進度存於後台，全部十題完成可交卷取得 2 分（受每日額度及進步補差額限制）。
+3. **Picture sentence blanks**：有圖片及詞彙提示，在句子中輸入食物詞彙。
+4. **Listen & spell**：播放完整英語句子，串出句中缺少的食物詞彙；可重播及慢速播放，交卷後顯示答案及完整句子。
+
+十題全對 2 分，答對 6–9 題 1 分，少於 6 題 0 分；同一練習每日最多 2 分，只補進步差額。全部時態、詞彙、文法及遊戲共用香港日期每日 10 分上限。
+
+朗讀功能使用 [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)，需要支援此功能的瀏覽器、網絡及麥克風權限，建議用 Chrome／Edge 測試。這是辨識詞彙的核對，並非音素或口音評分；不支援、權限拒絕或服務不可用時會清楚提示，不會當作答對。語音可能傳送至瀏覽器供應商的辨識服務。本系統只保存通過核對的詞彙及成績，不上傳或保存學生錄音；重聽錄音只暫存本頁，切題或離開即清除。
+
+新增媒體：原創 24 格食物圖片、24 段單字及 24 段句子 WAV。來源及 image_gen 最終 prompt 在 public/healthy-eating/ASSET-NOTES.md。題庫、示範句及音訊索引在 scripts/healthy-eating-bank.mjs，不在瀏覽器匯入答案題庫。
+
+npm run test:study:healthy 驗證媒體、碰撞、計時邊界；加上私密 TEST_CREDENTIALS_FILE 可跑 122 項 HTTP／媒體檢查。只為 7A 的虛構學生新增練習；真實 3B／5Blue 只讀清單及拒絕跨級請求。tests/healthy-eating-transactions.sql 以可回滾測試驗證 0／1／2 分、進步補差額、十題抽選、恢復題序、朗讀逐題解鎖、60 秒及每輪時間、記錄防覆寫、重試、身份隔離及全園地每日上限；全部測試資料回滾。瀏覽器測試涵蓋遊戲、鍵盤／搖桿、圖片填空、聽句子播放及手機排版；真人聲音辨識仍需在使用者的 Chrome／Edge 和麥克風上驗收。
+
 ## 開發
 
 Node.js 24：
@@ -146,7 +163,7 @@ TEST_CREDENTIALS_FILE=/absolute/private/credentials.json npm run test:study:cook
 
 自學的 25 項 API 測試涵蓋九組題庫、動詞與時間提示詞雙重批改、0 / 1 / 2 分門檻、香港日期、進步補差額、交卷重試、並行每日上限、達上限繼續練習、身份隔離及流水對帳。另有 12 項 P3 測試核對三組批改、級別紀錄、進步補差額及跨 P3／P5 共用每日額度。只使用原有 7A 虛構學生。`scripts/english-tense-bank.mjs` 及 `scripts/p3-tense-bank.mjs` 是資料庫種子及測試參照，不可在瀏覽器程式中匯入。
 
-練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、五組校園活動、四組序數／日曆及一組日期介詞，共 13 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，共 12 組。School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 25 組，這三個單元只保留 P3 版本。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
+練習按後台儲存的班級開放：3B 可見及提交 P3 三組時態、五組校園活動、四組序數／日曆及一組日期介詞，共 13 組；5A／5B／5C／5Blue 可見及提交 P5 六組時態、四組烹飪詞彙及兩組 BK5A 文法，及四組 Ch.6 Healthy Eating，共 16 組。School Events、Ordinal Numbers／Calendar 及 Prepositions 不向 P5 開放。其他年級暫未開放；7A 虛構測試班保留兩級測試權限，共 29 組，這三個單元只保留 P3 版本。已下架的 P5 題庫及歷史保留，舊待交及已交卷重試均由伺服器拒絕，無法再加分。`spark_study_levels` 為清單、開題及交卷提供同一個權限判定，請求內偽造 classId／level／studentId 不會改變資格。轉班後舊的跨級待交練習及已交卷重試亦會被拒絕，已存的歷史及分數維持不變。
 
 `npm run test:study:grades` 需設定同一私密 credentials 檔，10 項 API 檢查使用 3B／5Blue 的唯讀清單及被拒絕的跨級請求，不新增真實學生練習。`tests/study-grade-access.sql` 只暫時調整虛構學生 student-02，32 項檢查涵蓋全部班級、轉班待交、跨級重試、後台權限及無副作用；全部異動回滾。
 

@@ -166,8 +166,28 @@ const errors: Record<string, [string, string]> = {
     "Practice attempt not found. Please start again.",
   ],
   INCOMPLETE_EXERCISE: [
-    "請完成全部動詞和時間提示詞。",
-    "Complete every verb and time indicator.",
+    "請先完成全部題目。時態練習須同時選動詞和時間提示詞。",
+    "Complete every question. Tense exercises need both a verb and time indicator.",
+  ],
+  GAME_RUNNING: [
+    "遊戲仍未到 60 秒，請完成遊戲後再取得結果。",
+    "The 60-second game is still running. Finish it before checking results.",
+  ],
+  GAME_ROUND_EXPIRED: [
+    "這輪已過時，未儲存的接取不會計分。",
+    "This round has expired. Unsaved catches will not count.",
+  ],
+  INVALID_GAME_ROUND: [
+    "未能儲存這次接取，請繼續下一輪。",
+    "This catch could not be saved. Continue to the next round.",
+  ],
+  SPEECH_LOCKED: [
+    "請先正確朗讀目前的詞彙，才可繼續。",
+    "Say the current word correctly before continuing.",
+  ],
+  INVALID_SPEECH: [
+    "未辨識到有效詞彙，請再錄一次。",
+    "No valid word was recognised. Please record again.",
   ],
   REQUEST_CONFLICT: [
     "這次操作已提交，請重新整理查看結果。",
@@ -510,6 +530,8 @@ export default function Spark() {
           issuedPin: _issuedPin,
           studyAttempt: _studyAttempt,
           studyResult: _studyResult,
+          healthyState: _healthyState,
+          studySpeech: _studySpeech,
           ...next
         } = v;
         setData(next.user ? next : empty);
@@ -601,6 +623,10 @@ export default function Spark() {
                     "p5-bk5a-ch5-spell": "BK 5A Ch.5 · 看圖串字",
                     "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · 圖片提示填空",
                     "p5-bk5a-ch5-listen": "BK 5A Ch.5 · 聆聽句子填詞",
+                    "p5-bk5a-ch6-catch": "Ch.6 健康飲食 · 接食物遊戲",
+                    "p5-bk5a-ch6-speak": "Ch.6 健康飲食 · 錄音朗讀",
+                    "p5-bk5a-ch6-cloze": "Ch.6 健康飲食 · 圖片句子填空",
+                    "p5-bk5a-ch6-listen": "Ch.6 健康飲食 · 聽句子串字",
                     "p5-simple-present": "一般現在式",
                     "p5-present-continuous": "現在進行式",
                     "p5-simple-past": "一般過去式",
@@ -621,6 +647,14 @@ export default function Spark() {
                     "p5-bk5a-ch5-spell": "BK 5A Ch.5 · Photo and spelling",
                     "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · Picture-aided blanks",
                     "p5-bk5a-ch5-listen": "BK 5A Ch.5 · Listen and fill",
+                    "p5-bk5a-ch6-catch":
+                      "Ch.6 Healthy Eating · Food from the sky",
+                    "p5-bk5a-ch6-speak":
+                      "Ch.6 Healthy Eating · Look, record & say",
+                    "p5-bk5a-ch6-cloze":
+                      "Ch.6 Healthy Eating · Picture sentence blanks",
+                    "p5-bk5a-ch6-listen":
+                      "Ch.6 Healthy Eating · Listen & spell",
                     "p5-simple-present": "Simple present",
                     "p5-present-continuous": "Present continuous",
                     "p5-simple-past": "Simple past",
