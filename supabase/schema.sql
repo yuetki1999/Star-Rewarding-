@@ -374,7 +374,10 @@ ALTER TABLE public.spark_outfits ADD COLUMN sale_month integer CHECK(sale_month 
 INSERT INTO public.spark_outfits(id,zh,en,cost,sale_month) VALUES
  ('christmas-dress','聖誕格紋裙','Christmas dress',50,12),
  ('santa','聖誕老人裝','Santa costume',50,12),
- ('reindeer','馴鹿裝','Reindeer costume',50,12);
+ ('reindeer','馴鹿裝','Reindeer costume',50,12),
+ ('snowman','雪人服裝','Snowman costume',50,12),
+ ('christmas-elf','聖誕精靈裝','Christmas Elf',50,12),
+ ('christmas-fairy','聖誕仙子裝','Christmas Fairy',50,12);
 CREATE OR REPLACE FUNCTION public.spark_outfit_on_sale(p_month integer,p_at timestamptz)
 RETURNS boolean LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT p_month IS NULL OR extract(month FROM p_at AT TIME ZONE 'Asia/Hong_Kong')=p_month;

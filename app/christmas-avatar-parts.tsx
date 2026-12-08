@@ -1,3 +1,17 @@
+import {
+  ChristmasExtraBody,
+  ChristmasExtraHead,
+} from "./christmas-extra-parts";
+export { ChristmasBackdrop } from "./christmas-extra-parts";
+export const CHRISTMAS_OUTFIT_IDS = [
+  "christmas-dress",
+  "santa",
+  "reindeer",
+  "snowman",
+  "christmas-elf",
+  "christmas-fairy",
+];
+
 export function ChristmasBody({
   outfit,
   girl,
@@ -7,6 +21,8 @@ export function ChristmasBody({
   girl: boolean;
   plaid: string;
 }) {
+  if (["snowman", "christmas-elf", "christmas-fairy"].includes(outfit))
+    return <ChristmasExtraBody outfit={outfit} girl={girl} />;
   const dress = outfit === "christmas-dress",
     santa = outfit === "santa",
     reindeer = outfit === "reindeer";
@@ -209,5 +225,5 @@ export function ChristmasHead({ outfit }: { outfit: string }) {
         <circle cx="116" cy="37" r="2" fill="#ffa3a8" />
       </g>
     );
-  return null;
+  return <ChristmasExtraHead outfit={outfit} />;
 }

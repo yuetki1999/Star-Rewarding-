@@ -41,13 +41,14 @@ const token = r.data.sessionToken,
 try {
   const seasonal = catalog.filter((o) => o.sale_month === 12);
   check(
-    seasonal.length === 3 &&
+    seasonal.length === 6 &&
       seasonal.every((o) => o.cost === 50) &&
       seasonal
         .map((o) => o.id)
         .sort()
-        .join(",") === "christmas-dress,reindeer,santa",
-    "Three December outfits cost 50 points each",
+        .join(",") ===
+        "christmas-dress,christmas-elf,christmas-fairy,reindeer,santa,snowman",
+    "Six December outfits cost 50 points each",
   );
   check(
     catalog.filter((o) => !o.sale_month).length === 5,

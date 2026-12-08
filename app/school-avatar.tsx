@@ -1,6 +1,11 @@
 import { useId } from "react";
 import AvatarHair from "./avatar-hair";
-import { ChristmasBody, ChristmasHead } from "./christmas-avatar-parts";
+import {
+  ChristmasBody,
+  ChristmasHead,
+  ChristmasBackdrop,
+  CHRISTMAS_OUTFIT_IDS,
+} from "./christmas-avatar-parts";
 export type AvatarProfile = {
   avatar_style?: string;
   avatar_outfit?: string;
@@ -31,11 +36,17 @@ export default function SchoolAvatar({
     galaxy = outfit === "galaxy",
     rainbow = outfit === "rainbow",
     artist = outfit === "artist";
-  const festive = ["christmas-dress", "santa", "reindeer"].includes(outfit);
+  const festive = CHRISTMAS_OUTFIT_IDS.includes(outfit);
+  const festiveColour =
+    outfit === "snowman" || outfit === "christmas-fairy"
+      ? "#f6fcff"
+      : outfit === "christmas-elf"
+        ? "#23856b"
+        : outfit === "reindeer"
+          ? "#ae784b"
+          : "#d94159";
   const shirt = festive
-    ? outfit === "reindeer"
-      ? "#ae784b"
-      : "#d94159"
+    ? festiveColour
     : sport
       ? "#f4ad36"
       : galaxy
@@ -46,9 +57,7 @@ export default function SchoolAvatar({
             ? "#ffe095"
             : "#adc9e6";
   const trousers = festive
-    ? outfit === "reindeer"
-      ? "#ae784b"
-      : "#d94159"
+    ? festiveColour
     : sport
       ? "#293c64"
       : galaxy
@@ -112,7 +121,8 @@ export default function SchoolAvatar({
         </linearGradient>
       </defs>
       <ellipse cx="120" cy="286" rx="65" ry="9" fill="#7e5b9b" opacity=".12" />
-      {festive && outfit !== "christmas-dress" && (
+      <ChristmasBackdrop outfit={outfit} />
+      {(outfit === "santa" || outfit === "reindeer") && (
         <path
           d="M82 130Q120 111 158 130L177 220Q120 244 63 220Z"
           fill={shirt}
@@ -132,13 +142,19 @@ export default function SchoolAvatar({
       <path
         d="M88 210L113 209L114 270H90Z"
         fill={
-          festive && (girl || outfit === "christmas-dress") ? "none" : trousers
+          festive &&
+          (girl || outfit === "christmas-dress" || outfit === "christmas-fairy")
+            ? "none"
+            : trousers
         }
       />
       <path
         d="M127 209L152 210L150 270H127Z"
         fill={
-          festive && (girl || outfit === "christmas-dress") ? "none" : trousers
+          festive &&
+          (girl || outfit === "christmas-dress" || outfit === "christmas-fairy")
+            ? "none"
+            : trousers
         }
       />
       {girl && outfit === "uniform" && (
