@@ -15,3 +15,4 @@ jobs:
       - run: npm run build
       - run: npm run test:study:should
       - run: npm run test:study:animals
+      - run: npm run test:analytics

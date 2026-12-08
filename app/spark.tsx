@@ -7,8 +7,10 @@ import AvatarWardrobe, { type Outfit } from "./avatar-wardrobe";
 import SelfStudy, { type StudySummary, type StudyResponse } from "./self-study";
 import Classmates, { type Classmate } from "./classmates";
 import MessageBox, { type MessageSummary } from "./message-box";
+import TeacherAnalytics from "./teacher-analytics";
 import {
   Award,
+  BarChart3,
   BookOpen,
   CalendarDays,
   Camera,
@@ -583,7 +585,15 @@ export default function Spark() {
       I: teacher ? Users : QrCode,
     },
     ...(teacher
-      ? [{ id: "scan", zh: "掃碼加分", en: "Scan & reward", I: QrCode }]
+      ? [
+          { id: "scan", zh: "掃碼加分", en: "Scan & reward", I: QrCode },
+          {
+            id: "analytics",
+            zh: "練習分析",
+            en: "Practice analysis",
+            I: BarChart3,
+          },
+        ]
       : [
           { id: "study", zh: "自學園地", en: "Self-study garden", I: Flower2 },
           { id: "avatar", zh: "我的 Avatar", en: "My avatar", I: Shirt },
@@ -1129,44 +1139,49 @@ export default function Spark() {
                             "一點鼓勵，點亮學生的無限可能。",
                             "A little encouragement opens up a world of possibilities.",
                           )
-                        : view === "study"
+                        : view === "analytics"
                           ? t(
-                              "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
-                              "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
+                              "從答對率、錯題及進步紀錄，找到下一步教學重點。",
+                              "Use accuracy, missed questions and progress to plan the next teaching step.",
                             )
-                          : view === "messages"
+                          : view === "study"
                             ? t(
-                                teacher
-                                  ? "閱讀學生的心聲，回覆每一份分享。"
-                                  : "問問題、分享心情，給劉老師留一句話。",
-                                teacher
-                                  ? "Read your students' messages and reply to their stories."
-                                  : "Ask a question or share a little moment with Miss Lau.",
+                                "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
+                                "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
                               )
-                            : view === "classmates"
+                            : view === "messages"
                               ? t(
-                                  "看看同班同學的最新造型，一起閃閃發光。",
-                                  "See your classmates' latest looks and shine together.",
+                                  teacher
+                                    ? "閱讀學生的心聲，回覆每一份分享。"
+                                    : "問問題、分享心情，給劉老師留一句話。",
+                                  teacher
+                                    ? "Read your students' messages and reply to their stories."
+                                    : "Ask a question or share a little moment with Miss Lau.",
                                 )
-                              : view === "gifts"
+                              : view === "classmates"
                                 ? t(
-                                    "把努力累積的積分，換成喜歡的小禮物。",
-                                    "Turn hard-earned points into something you love.",
+                                    "看看同班同學的最新造型，一起閃閃發光。",
+                                    "See your classmates' latest looks and shine together.",
                                   )
-                                : view === "scan"
+                                : view === "gifts"
                                   ? t(
-                                      "掃描學生個人 QR code，即可記錄加分或減分。",
-                                      "Scan a personal student QR code to adjust points.",
+                                      "把努力累積的積分，換成喜歡的小禮物。",
+                                      "Turn hard-earned points into something you love.",
                                     )
-                                  : view === "bookings"
+                                  : view === "scan"
                                     ? t(
-                                        "每份期待，準時到來。所有時間均為香港時間。",
-                                        "Good things are on their way. All times are Hong Kong time.",
+                                        "掃描學生個人 QR code，即可記錄加分或減分。",
+                                        "Scan a personal student QR code to adjust points.",
                                       )
-                                    : t(
-                                        "每一份付出，都是成長的足跡。",
-                                        "Every effort leaves a little mark of growth.",
-                                      )}
+                                    : view === "bookings"
+                                      ? t(
+                                          "每份期待，準時到來。所有時間均為香港時間。",
+                                          "Good things are on their way. All times are Hong Kong time.",
+                                        )
+                                      : t(
+                                          "每一份付出，都是成長的足跡。",
+                                          "Every effort leaves a little mark of growth.",
+                                        )}
                     </p>
                   </div>
                   <div className="heading-actions">
@@ -1718,6 +1733,17 @@ export default function Spark() {
                       </button>
                     </section>
                   </div>
+                )}
+                {view === "analytics" && teacher && data.user && (
+                  <TeacherAnalytics
+                    key={data.user.id}
+                    viewerId={data.user.id}
+                    students={data.students}
+                    classes={data.classes}
+                    lang={lang}
+                    serverTime={data.serverTime}
+                    onExpired={refresh}
+                  />
                 )}
                 {view === "study" && me && !teacher && data.selfStudy && (
                   <SelfStudy

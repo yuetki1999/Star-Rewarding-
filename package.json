@@ -24,7 +24,8 @@
     "test:messages": "node tests/messages.mjs",
     "test:study:healthy": "node tests/healthy-eating.mjs",
     "test:study:should": "node tests/should-grammar.mjs",
-    "test:study:animals": "node tests/animal-world.mjs"
+    "test:study:animals": "node tests/animal-world.mjs",
+    "test:analytics": "node tests/teacher-analytics.mjs"
   },
   "dependencies": {
     "@zxing/browser": "0.2.1",

@@ -1,0 +1,66 @@
+BEGIN;
+SELECT pg_advisory_xact_lock(8301130);
+DO $$
+DECLARE teacher_session text:=repeat(md5(gen_random_uuid()::text),2); learner_session text:=repeat(md5(gen_random_uuid()::text),2);
+ report jsonb; response jsonb; profile jsonb; tense_questions jsonb; vocabulary_questions jsonb; answers jsonb; latest_answers jsonb;
+BEGIN
+ INSERT INTO public.spark_classes(id,sort_order) SELECT '__analysis_fixture',coalesce(max(sort_order),0)+1 FROM public.spark_classes;
+ INSERT INTO public.spark_identities VALUES('__analysis_a','{"id":"__analysis_a","role":"student","zh":"Fixture A","en":"Fixture A"}'),('__analysis_b','{"id":"__analysis_b","role":"student","zh":"Fixture B","en":"Fixture B"}');
+ INSERT INTO public.spark_students(id,zh,en,class,no,token,color) VALUES('__analysis_a','Fixture A','Fixture A','__analysis_fixture','01',gen_random_uuid()::text,'mint'),('__analysis_b','Fixture B','Fixture B','__analysis_fixture','02',gen_random_uuid()::text,'mint');
+ INSERT INTO public.spark_sessions VALUES(teacher_session,'teacher-01',now()+interval '5 minutes'),(learner_session,'__analysis_a',now()+interval '5 minutes');
+ SELECT jsonb_agg(jsonb_build_object('parts','["Every day", "I", "_____", "to school."]'::jsonb,'options','["walk","walks","walking","walked"]'::jsonb,'answer',0,'indicator',0)) INTO tense_questions FROM generate_series(1,5);
+ SELECT jsonb_agg(jsonb_build_object('option',CASE WHEN n<=3 THEN 0 ELSE 1 END,'indicator',0)) INTO answers FROM generate_series(1,5) n;
+ SELECT jsonb_agg(jsonb_build_object('option',0,'indicator',0)) INTO latest_answers FROM generate_series(1,5);
+ profile:='{"level":"P3","zh":"Fixture tense","en":"Fixture tense","kind":"simple-present"}';
+ INSERT INTO public.spark_study_attempts(id,student_id,exercise_id,exercise_profile,questions,answers,correct,target_points,awarded_points,learning_day,created_at,submitted_at) VALUES
+ ('__analysis_first','__analysis_a','p3-simple-present',profile,tense_questions,answers,3,1,0,'2026-12-03','2026-12-03T23:58:00+08','2026-12-03T23:59:59.999+08'),
+ ('__analysis_latest','__analysis_a','p3-simple-present',profile,tense_questions,latest_answers,5,2,0,'2026-12-04','2026-12-03T23:59:59+08','2026-12-04T00:00:00+08');
+ SELECT jsonb_agg(jsonb_build_object('prompt','The _____ has a shell.','photo',0,'answerText','turtle')) INTO vocabulary_questions FROM generate_series(1,10);
+ SELECT jsonb_agg(jsonb_build_object('text',CASE WHEN n<=5 THEN 'TURTLE' ELSE 'wrong' END)) INTO answers FROM generate_series(1,10) n;
+ profile:='{"level":"P3","family":"vocabulary","unitId":"animal-world","format":"cloze","zh":"Fixture vocabulary","en":"Fixture vocabulary"}';
+ INSERT INTO public.spark_study_attempts(id,student_id,exercise_id,exercise_profile,questions,answers,correct,target_points,awarded_points,learning_day,created_at,submitted_at) VALUES
+ ('__analysis_vocab','__analysis_a','p3-bk3a-ch6-animal-cloze',profile,vocabulary_questions,answers,5,0,0,'2026-12-04','2026-12-04T10:59:00+08','2026-12-04T11:00:00+08');
+ INSERT INTO public.spark_study_attempts(id,student_id,exercise_id,exercise_profile,questions) VALUES('__analysis_pending','__analysis_b','p3-bk3a-ch6-animal-cloze',profile,vocabulary_questions);
+ response:=public.spark_api(teacher_session,'{"action":"study_analytics","classId":"__analysis_fixture","mode":"all"}');report:=response->'studyAnalytics';
+ ASSERT report IS NOT NULL,'Teacher can request analysis';
+ ASSERT report->'summary'->>'rawAttempts'='3','Includes all completed zero-point attempts';
+ ASSERT report->'summary'->>'zeroPointAttempts'='3','Zero-point attempts are not omitted';
+ ASSERT report->'summary'->>'correct'='13' AND report->'summary'->>'total'='20' AND (report->'summary'->>'accuracy')::numeric=65,'Weighted accuracy, not average percentages';
+ ASSERT report->'summary'->>'students'='2' AND report->'summary'->>'activeStudents'='1','Unsubmitted work is not participation';
+ ASSERT EXISTS(SELECT 1 FROM jsonb_array_elements(report->'students') s WHERE s->>'id'='__analysis_b' AND s->'accuracy'='null'::jsonb AND s->>'attempts'='0'),'No work remains null, not zero accuracy';
+ ASSERT (report->'summary'->>'firstAccuracy')::numeric=60 AND (report->'summary'->>'latestAccuracy')::numeric=100,'First/latest compare the same repeated exercise';
+ ASSERT EXISTS(SELECT 1 FROM jsonb_array_elements(report->'skills') s WHERE s->>'skill'='verbs' AND (s->>'accuracy')::numeric=80),'Verb errors measured separately';
+ ASSERT EXISTS(SELECT 1 FROM jsonb_array_elements(report->'skills') s WHERE s->>'skill'='time-indicators' AND (s->>'accuracy')::numeric=100),'Time clues measured separately';
+ ASSERT EXISTS(SELECT 1 FROM jsonb_array_elements(report->'issues') i WHERE i->>'exerciseId'='p3-simple-present' AND i->>'verbErrors'='2' AND i->>'timeErrors'='0'),'Teacher follow-up identifies error component';
+ report:=public.spark_teacher_analytics('teacher-01','{"classId":"__analysis_fixture","mode":"latest"}')->'studyAnalytics';
+ ASSERT report->'summary'->>'analysedAttempts'='2' AND report->'summary'->>'correct'='10' AND report->'summary'->>'total'='15' AND (report->'summary'->>'accuracy')::numeric=66.7,'Latest per student/exercise removes repeat weighting';
+ ASSERT jsonb_array_length(report->'recent')=3,'Recent history still includes retries';
+ report:=public.spark_teacher_analytics('teacher-01','{"classId":"__analysis_fixture","from":"2026-12-03","to":"2026-12-03","mode":"all"}')->'studyAnalytics';
+ ASSERT report->'summary'->>'rawAttempts'='1','Hong Kong end date excludes next midnight';
+ report:=public.spark_teacher_analytics('teacher-01','{"classId":"__analysis_fixture","from":"2026-12-04","to":"2026-12-04","mode":"all"}')->'studyAnalytics';
+ ASSERT report->'summary'->>'rawAttempts'='2','Hong Kong start date includes midnight';
+ report:=public.spark_teacher_analytics('teacher-01','{"classId":"__analysis_fixture","unit":"P3:animal-world"}')->'studyAnalytics';
+ ASSERT report->'summary'->>'rawAttempts'='1' AND jsonb_array_length(report->'exercises')=1,'Unit scope enforced';
+ report:=public.spark_teacher_analytics('teacher-01','{"classId":"__analysis_fixture","studentId":"__analysis_b"}')->'studyAnalytics';
+ ASSERT report->'summary'->>'rawAttempts'='0' AND report->'summary'->'accuracy'='null'::jsonb,'Student scope isolates unanswered work';
+ report:=public.spark_teacher_analytics('teacher-01','{}')->'studyAnalytics';
+ ASSERT NOT EXISTS(SELECT 1 FROM jsonb_array_elements(report->'students') s WHERE s->>'class'='7A'),'Default excludes test class';
+ report:=public.spark_teacher_analytics('teacher-01','{"classId":"7A"}')->'studyAnalytics';
+ ASSERT jsonb_array_length(report->'students')>0 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(report->'students') s WHERE s->>'class'<>'7A'),'Test class available only when explicitly selected';
+ response:=public.spark_api(learner_session,'{"action":"study_analytics","identity":"teacher-01","role":"teacher"}');
+ ASSERT response->>'error'='FORBIDDEN','Student cannot forge teacher role';
+ response:=public.spark_api('invalid-session','{"action":"study_analytics"}');
+ ASSERT response->>'error'='UNAUTHORIZED','Anonymous requests rejected';
+ ASSERT public.spark_teacher_analytics('__analysis_a','{}')->>'error'='FORBIDDEN','Helper checks actor';
+ ASSERT public.spark_teacher_analytics('teacher-01','{"mode":"bad"}')->>'error'='INVALID_ANALYSIS_FILTER','Invalid mode rejected';
+ ASSERT public.spark_teacher_analytics('teacher-01','{"from":"2026-02-30"}')->>'error'='INVALID_ANALYSIS_FILTER','Invalid calendar date rejected';
+ ASSERT public.spark_teacher_analytics('teacher-01','{"from":"2026-12-04","to":"2026-12-03"}')->>'error'='INVALID_ANALYSIS_FILTER','Inverted dates rejected';
+ ASSERT NOT has_function_privilege('anon','public.spark_teacher_analytics(text,jsonb)','EXECUTE') AND NOT has_function_privilege('authenticated','public.spark_teacher_analytics(text,jsonb)','EXECUTE'),'Analysis helper private';
+ ASSERT NOT has_function_privilege('anon','public.spark_analysis_question(jsonb,jsonb,jsonb)','EXECUTE'),'Answer helper private';
+ ASSERT public.spark_analysis_question('{"family":"grammar","unitId":"healthy-grammar"}','{"answerText":"You shouldn’t eat sweets.","acceptedAnswers":["No, you shouldn’t."]}','{"text":"NO, you SHOULD NOT!"}')->>'correct'='true','Advice normalization matches live marking';
+ ASSERT public.spark_analysis_question('{"family":"grammar"}','{"answerText":"Then","acceptedAnswers":["next","after that"]}','{"text":"Next"}')->>'correct'='true','Accepted sequence variants remain correct';
+ ASSERT NOT EXISTS(SELECT 1 FROM public.spark_study_attempts a WHERE a.submitted_at IS NOT NULL AND a.correct<>(SELECT count(*) FROM jsonb_array_elements(a.questions) WITH ORDINALITY q WHERE public.spark_analysis_question(a.exercise_profile,q.value,a.answers->(q.ordinality::integer-1))->>'correct'='true')),'Per-question analytics agree with all historical submitted scores';
+END;
+$$;
+ROLLBACK;
+SELECT 'Teacher analysis verified: weighted percentages, latest/all, first/latest progress, zero-point history, no-work nulls, Hong Kong dates, error diagnosis, unit/student/test-class scopes, role/permission guards and historical marking consistency. All fixtures rolled back.' AS verification;
