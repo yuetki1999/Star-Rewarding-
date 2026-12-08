@@ -56,6 +56,53 @@
   color: #806d9e;
   margin-bottom: 3px;
 }
+.animal-target-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.animal-speed {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.animal-speed legend {
+  padding: 0;
+  margin-bottom: 6px;
+  color: #806d9e;
+  font-size: 12px;
+}
+.animal-speed > div {
+  display: flex;
+  gap: 5px;
+}
+.animal-speed button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #e2d4f1;
+  border-radius: 12px;
+  background: #faf6ff;
+  color: #71548b;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.animal-speed button[aria-pressed="true"] {
+  border-color: #8050bd;
+  background: #8050bd;
+  color: #fff;
+}
+.animal-speed button:focus-visible {
+  outline: 3px solid #aa85d5;
+  outline-offset: 3px;
+}
+.animal-speed button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 .animal-arena {
   position: relative;
   isolation: isolate;

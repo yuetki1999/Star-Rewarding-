@@ -10,6 +10,8 @@ export type AnimalMotion = {
   vy: number;
   turnIn: number;
 };
+export const ANIMAL_SPEEDS = [0.5, 1, 1.5, 2] as const;
+export type AnimalSpeed = (typeof ANIMAL_SPEEDS)[number];
 
 function turn(
   animal: AnimalMotion,
@@ -44,9 +46,10 @@ export function stepAnimalMotion(
   animal: AnimalMotion,
   delta: number,
   bounds: MotionBounds,
+  speed: AnimalSpeed = 1,
   random = Math.random,
 ) {
-  const dt = Math.max(0, Math.min(delta, 0.04));
+  const dt = Math.max(0, Math.min(delta, 0.04)) * speed;
   animal.turnIn -= dt;
   if (animal.turnIn <= 0) turn(animal, bounds, random);
   animal.x += animal.vx * dt;

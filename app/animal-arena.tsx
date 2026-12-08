@@ -5,26 +5,33 @@ import {
   stepAnimalMotion,
   type AnimalMotion,
   type MotionBounds,
+  type AnimalSpeed,
 } from "./animal-motion";
 
 export default function AnimalArena({
   choices,
   paused,
+  speed,
   locked,
   lang,
   onCatch,
 }: {
   choices: number[];
   paused: boolean;
+  speed: AnimalSpeed;
   locked: boolean;
   lang: "zh" | "en";
   onCatch: (photo: number) => void;
 }) {
   const arena = useRef<HTMLDivElement>(null);
   const stopped = useRef(paused || locked);
+  const playbackSpeed = useRef(speed);
   useEffect(() => {
     stopped.current = paused || locked;
   }, [paused, locked]);
+  useEffect(() => {
+    playbackSpeed.current = speed;
+  }, [speed]);
   useEffect(() => {
     const field = arena.current;
     if (!field) return;
@@ -73,7 +80,7 @@ export default function AnimalArena({
       if (!stopped.current && !reducedMotion.matches && !document.hidden) {
         animals.forEach((animal, i) => {
           if (!buttons[i].matches(":focus-visible"))
-            stepAnimalMotion(animal, delta, bounds);
+            stepAnimalMotion(animal, delta, bounds, playbackSpeed.current);
         });
         paint();
       }

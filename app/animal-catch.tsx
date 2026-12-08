@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { AnimalPhoto } from "./animal-photo";
 import AnimalArena from "./animal-arena";
+import { ANIMAL_SPEEDS, type AnimalSpeed } from "./animal-motion";
 import type { HealthyState } from "./healthy-eating";
 import type { StudyResponse } from "./self-study";
 import type {
@@ -41,6 +42,7 @@ export default function AnimalCatch({
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const [state, setState] = useState(attempt.healthyState);
   const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState<AnimalSpeed>(1);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [result, setResult] = useState<VocabularyResult | null>(null);
@@ -218,22 +220,41 @@ export default function AnimalCatch({
             <span className="study-badge">
               {round + 1} / {total}
             </span>
-            <button
-              className="button"
-              disabled={loading}
-              aria-pressed={paused}
-              onClick={() => setPaused(!paused)}
-            >
-              {paused ? <Play size={16} /> : <Pause size={16} />}
-              {paused
-                ? t("繼續移動", "Resume motion")
-                : t("暫停移動", "Pause motion")}
-            </button>
+            <div className="animal-target-tools">
+              <fieldset className="animal-speed" disabled={locked}>
+                <legend>{t("移動速度", "Movement speed")}</legend>
+                <div>
+                  {ANIMAL_SPEEDS.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={speed === value}
+                      onClick={() => setSpeed(value)}
+                    >
+                      {value}
+                      {t("倍", "×")}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <button
+                className="button"
+                disabled={loading}
+                aria-pressed={paused}
+                onClick={() => setPaused(!paused)}
+              >
+                {paused ? <Play size={16} /> : <Pause size={16} />}
+                {paused
+                  ? t("繼續移動", "Resume motion")
+                  : t("暫停移動", "Pause motion")}
+              </button>
+            </div>
           </div>
           <AnimalArena
             key={round}
             choices={current.choices}
             paused={paused}
+            speed={speed}
             locked={locked}
             lang={lang}
             onCatch={(photo) =>
