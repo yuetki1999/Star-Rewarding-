@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Check, LockKeyhole, Shirt, Star, ShoppingBag } from "lucide-react";
 import SchoolAvatar, { type AvatarProfile } from "./school-avatar";
 import AvatarHairShop, { type Hairstyle } from "./avatar-hair-shop";
+import { DEMON_SLAYER_IDS } from "./anime-avatar-parts";
 export type Outfit = {
   id: string;
   zh: string;
   en: string;
   cost: number;
   sale_month?: number | null;
+  collection?: string | null;
   availableToBuy?: boolean;
 };
 type Props = {
@@ -293,13 +295,57 @@ export default function AvatarWardrobe({
             <span className="christmas-season">12 / DEC</span>
           </div>
           <div className="outfit-grid">
-            {outfits.filter((o) => o.sale_month === 12).map(paidCard)}
+            {outfits
+              .filter(
+                (o) => o.sale_month === 12 && o.collection !== "demon-slayer",
+              )
+              .map(paidCard)}
           </div>
           <p className="christmas-footnote">
             ✧{" "}
             {t(
               "購買月份按香港時間計算 · 男女造型都可穿著",
               "Sale dates follow Hong Kong time · Available for both avatar styles",
+            )}
+          </p>
+        </section>
+        <section
+          className="wardrobe-section christmas-collection anime-collection"
+          aria-labelledby="anime-title"
+        >
+          <div className="section-heading">
+            <div>
+              <span className="christmas-eyebrow">
+                DECEMBER ANIME COLLECTION
+              </span>
+              <h2 id="anime-title">
+                ✦{" "}
+                {t("12 月動漫限定・鬼滅之刃", "December Anime · Demon Slayer")}
+              </h2>
+              <p>
+                {t(
+                  "每套 70 分 · 12 月限定購買，購買後全年換穿。",
+                  "70 points each · Buy in December and wear all year.",
+                )}
+              </p>
+            </div>
+            <span className="christmas-season">12 / DEC</span>
+          </div>
+          <div className="outfit-grid">
+            {outfits
+              .filter((o) => o.collection === "demon-slayer")
+              .sort(
+                (a, b) =>
+                  DEMON_SLAYER_IDS.indexOf(a.id) -
+                  DEMON_SLAYER_IDS.indexOf(b.id),
+              )
+              .map(paidCard)}
+          </div>
+          <p className="christmas-footnote">
+            ✧{" "}
+            {t(
+              "男女造型都可穿著 · 保留你選擇的髮型與髮色",
+              "Available for both avatar styles · Keep your chosen hairstyle and colour",
             )}
           </p>
         </section>

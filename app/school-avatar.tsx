@@ -1,6 +1,12 @@
 import { useId } from "react";
 import AvatarHair from "./avatar-hair";
 import {
+  AnimeBackdrop,
+  AnimeBody,
+  AnimeHead,
+  DEMON_SLAYER_IDS,
+} from "./anime-avatar-parts";
+import {
   ChristmasBody,
   ChristmasHead,
   ChristmasBackdrop,
@@ -37,6 +43,7 @@ export default function SchoolAvatar({
     rainbow = outfit === "rainbow",
     artist = outfit === "artist";
   const festive = CHRISTMAS_OUTFIT_IDS.includes(outfit);
+  const anime = DEMON_SLAYER_IDS.includes(outfit);
   const festiveColour =
     outfit === "snowman" || outfit === "christmas-fairy"
       ? "#f6fcff"
@@ -45,28 +52,32 @@ export default function SchoolAvatar({
         : outfit === "reindeer"
           ? "#ae784b"
           : "#d94159";
-  const shirt = festive
-    ? festiveColour
-    : sport
-      ? "#f4ad36"
-      : galaxy
-        ? "#8c6aca"
-        : rainbow
-          ? "#8ed9ca"
-          : artist
-            ? "#ffe095"
-            : "#adc9e6";
-  const trousers = festive
-    ? festiveColour
-    : sport
-      ? "#293c64"
-      : galaxy
-        ? "#514c8a"
-        : rainbow
-          ? "#bca1db"
-          : artist
-            ? "#6db6b0"
-            : "#6d727b";
+  const shirt = anime
+    ? "#302e3d"
+    : festive
+      ? festiveColour
+      : sport
+        ? "#f4ad36"
+        : galaxy
+          ? "#8c6aca"
+          : rainbow
+            ? "#8ed9ca"
+            : artist
+              ? "#ffe095"
+              : "#adc9e6";
+  const trousers = anime
+    ? "#302e3d"
+    : festive
+      ? festiveColour
+      : sport
+        ? "#293c64"
+        : galaxy
+          ? "#514c8a"
+          : rainbow
+            ? "#bca1db"
+            : artist
+              ? "#6db6b0"
+              : "#6d727b";
   return (
     <svg
       className={"school-avatar " + className}
@@ -122,6 +133,7 @@ export default function SchoolAvatar({
       </defs>
       <ellipse cx="120" cy="286" rx="65" ry="9" fill="#7e5b9b" opacity=".12" />
       <ChristmasBackdrop outfit={outfit} />
+      <AnimeBackdrop outfit={outfit} id={id} />
       {(outfit === "santa" || outfit === "reindeer") && (
         <path
           d="M82 130Q120 111 158 130L177 220Q120 244 63 220Z"
@@ -282,6 +294,7 @@ export default function SchoolAvatar({
         girl={girl}
         plaid={"url(#" + id + "plaid)"}
       />
+      <AnimeBody outfit={outfit} id={id} />
       <path d="M109 113v17q11 12 22 0v-17" fill="#f5bc99" />
       <ellipse cx="76" cy="82" rx="9" ry="12" fill="#f7c09e" />
       <ellipse cx="164" cy="82" rx="9" ry="12" fill="#f7c09e" />
@@ -322,6 +335,7 @@ export default function SchoolAvatar({
         </>
       )}
       <ChristmasHead outfit={outfit} />
+      <AnimeHead outfit={outfit} />
     </svg>
   );
 }

@@ -2303,6 +2303,42 @@ legend,
 .outfit-card:disabled {
   cursor: default;
 }
+.anime-collection {
+  border-color: #d5d1e6;
+  background: linear-gradient(125deg, #f5f0fc, #eff9f5 58%, #fff6e7);
+}
+.anime-collection .section-heading h2,
+.anime-collection .christmas-eyebrow {
+  color: #5e487b;
+}
+.anime-collection .outfit-card {
+  background: #fff5f8;
+  border-color: #e9c6d5;
+}
+.anime-collection .outfit-card:nth-child(2) {
+  background: #ecf7f2;
+  border-color: #bfddce;
+}
+.anime-collection .outfit-card:nth-child(3) {
+  background: #fff7df;
+  border-color: #eddbab;
+}
+.anime-collection .outfit-card:nth-child(4) {
+  background: #fff0e7;
+  border-color: #e9c4ae;
+}
+.anime-collection .outfit-card:nth-child(5) {
+  background: #f1eefb;
+  border-color: #d8cbeb;
+}
+.anime-collection .christmas-badge {
+  background: #eae2f6;
+  color: #675080;
+}
+.anime-collection .outfit-card.selected {
+  border-color: #7e5ba5;
+  box-shadow: 0 0 0 2px #7e5ba520;
+}
 .outfit-card:disabled:hover {
   transform: none;
 }

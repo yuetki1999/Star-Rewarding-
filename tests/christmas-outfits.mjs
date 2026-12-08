@@ -39,7 +39,9 @@ const token = r.data.sessionToken,
   original = r.data.students[0],
   catalog = r.data.outfits;
 try {
-  const seasonal = catalog.filter((o) => o.sale_month === 12);
+  const seasonal = catalog.filter(
+    (o) => o.sale_month === 12 && o.collection !== "demon-slayer",
+  );
   check(
     seasonal.length === 6 &&
       seasonal.every((o) => o.cost === 50) &&
