@@ -1424,7 +1424,14 @@ export default function Spark() {
                                 </button>
                               </div>
                             ))
-                          : categories.map((c) => {
+                          : [
+                              ...categories,
+                              {
+                                id: "self_study",
+                                zh: "自我學習",
+                                en: "Self-study",
+                              },
+                            ].map((c) => {
                               const net = data.ledger
                                 .filter((e) => e.category === c.id)
                                 .reduce((a, e) => a + e.delta, 0);
@@ -1433,10 +1440,17 @@ export default function Spark() {
                                   ? BookOpen
                                   : c.id === "behavior"
                                     ? Heart
-                                    : Award;
+                                    : c.id === "self_study"
+                                      ? Flower2
+                                      : Award;
                               return (
                                 <div className="growth-row" key={c.id}>
-                                  <span className={"stat-icon " + c.id}>
+                                  <span
+                                    className={
+                                      "stat-icon " +
+                                      (c.id === "self_study" ? "mint" : c.id)
+                                    }
+                                  >
                                     <I />
                                   </span>
                                   <div>
