@@ -438,8 +438,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 <h3>{t("5Blue · 動詞對對碰", "5Blue · Verb Match Madness")}</h3>
                 <p>
                   {t(
-                    "過去式 × 過去分詞 · 四個限時難度 · 每週爭霸戰",
-                    "Past tense × Past participle · Four timed levels · Weekly championship",
+                    "過去式 × 過去分詞 · Level 1 起步，自動進級 · 完成 Level 2 起加分",
+                    "Past tense × Past participle · Start at Level 1, advance automatically · Points from Level 2",
                   )}
                 </p>
                 <p>

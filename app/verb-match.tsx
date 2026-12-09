@@ -46,6 +46,9 @@ export type VerbSummary = {
 type Tile = { id: string; word: string };
 type Run = {
   id: string;
+  challengeId: string;
+  challengePoints: number;
+  bestLevel: number;
   mode: "past" | "participle";
   level: number;
   round: number;
@@ -151,7 +154,6 @@ export default function VerbMatch({
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const [summary, setSummary] = useState(initialSummary);
   const [mode, setMode] = useState<"past" | "participle">("past");
-  const [level, setLevel] = useState(1);
   const [run, setRun] = useState<Run | null>(null);
   const [selected, setSelected] = useState<{ left?: Tile; right?: Tile }>({});
   const [matches, setMatches] = useState<Match[]>([]);
@@ -160,6 +162,7 @@ export default function VerbMatch({
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [remaining, setRemaining] = useState(0);
+  const [terminalMatched, setTerminalMatched] = useState(0);
   const [closed, setClosed] = useState(
     Date.parse(initialSummary.serverNow) >= Date.parse(initialSummary.cutoff),
   );
@@ -246,13 +249,21 @@ export default function VerbMatch({
         );
         setRun(next);
         setMode(next.mode);
-        setLevel(next.level);
+        setTerminalMatched(
+          next.status !== "active" && next.id === run?.id
+            ? Math.max(next.matched, run.matched + matches.length)
+            : next.matched,
+        );
         setSelected({});
         setMatches([]);
         setWrong([]);
         setFeedback("");
         timeoutChecked.current = next.status !== "active";
-        if (next.status !== "active") onRefresh();
+        if (
+          next.status !== "active" ||
+          next.challengePoints > (run?.challengePoints ?? 0)
+        )
+          onRefresh();
       }
       return data;
     } catch {
@@ -416,6 +427,25 @@ export default function VerbMatch({
               </strong>
             </div>
             {errorNotice}
+            {run.bestLevel > 0 && (
+              <div className="vm-auto-pass" role="status">
+                <Check size={18} />
+                <span>
+                  {t(
+                    `已通過 Level ${run.bestLevel}，自動升上 Level ${run.level}。`,
+                    `Level ${run.bestLevel} cleared. Automatically advanced to Level ${run.level}.`,
+                  )}
+                  {run.challengePoints > 0 && (
+                    <strong>
+                      {t(
+                        "本次挑戰已獲 +1 分",
+                        "+1 point earned in this challenge",
+                      )}
+                    </strong>
+                  )}
+                </span>
+              </div>
+            )}
             <div className="vm-progress-label">
               <b>
                 {run.matched + matches.length} / {run.total} {t("對", "pairs")}
@@ -521,26 +551,39 @@ export default function VerbMatch({
             <p>
               Level {run.level} ·{" "}
               {run.mode === "past" ? "Past tense" : "Past participle"} ·{" "}
-              {run.matched}/{run.total}
+              {Math.max(run.matched, terminalMatched)}/{run.total}
+            </p>
+            <p>
+              {run.bestLevel > 0
+                ? t(
+                    `本次最高完成 Level ${run.bestLevel}`,
+                    `Highest level completed in this challenge: ${run.bestLevel}`,
+                  )
+                : t("尚未完成 Level 1", "Level 1 has not been completed yet")}
             </p>
             {run.status === "completed" && (
               <>
                 <strong className="vm-result-time">
                   {elapsed(run.elapsedMs!)}
                 </strong>
-                <p>
-                  {run.awardedPoints
-                    ? t(
-                        "完成獎勵 +1 分，成績已加入本週排行榜。",
-                        "+1 completion point. Your result is on this week's leaderboard.",
-                      )
-                    : t(
-                        "本週完成獎勵已達 5 分；這次成績仍可刷新排名！",
-                        "Your 5 weekly points are earned. This result can still improve your rank!",
-                      )}
-                </p>
               </>
             )}
+            <p>
+              {run.challengePoints > 0
+                ? t(
+                    "本次挑戰已獲 +1 分，最高完成 Level 已計入本週排名。",
+                    "+1 point earned in this challenge. Your highest completed level counts toward this week's ranking.",
+                  )
+                : run.bestLevel < 2
+                  ? t(
+                      "至少完成 Level 2 才可獲得 1 分，再挑戰吧！",
+                      "Complete at least Level 2 to earn 1 point. Try again!",
+                    )
+                  : t(
+                      "本週完成獎勵已達 5 分；這次成績仍可刷新排名！",
+                      "Your weekly 5-point cap is reached. This result can still improve your rank!",
+                    )}
+            </p>
             <div className="vm-result-actions">
               <button
                 className="button"
@@ -549,12 +592,12 @@ export default function VerbMatch({
                   void call({
                     action: "verb_start",
                     mode: run.mode,
-                    level: run.level,
                     requestId: crypto.randomUUID(),
                   })
                 }
               >
-                <RefreshCw size={17} /> {t("再挑戰一次", "Try again")}
+                <RefreshCw size={17} />{" "}
+                {t("重新從 Level 1 挑戰", "Restart from Level 1")}
               </button>
               <button
                 className="button secondary"
@@ -591,19 +634,18 @@ export default function VerbMatch({
               </button>
             ))}
           </div>
+          <p className="vm-route-note">
+            {t(
+              "挑戰路線 · 通過後自動進級，無須選級",
+              "Your route · Advance automatically after each level",
+            )}
+          </p>
           <div
             className="vm-levels"
-            role="group"
-            aria-label={t("選擇難度", "Choose level")}
+            aria-label={t("自動進級路線", "Automatic level progression")}
           >
             {levels.map((l, i) => (
-              <button
-                key={i}
-                className={level === i + 1 ? "active" : ""}
-                aria-pressed={level === i + 1}
-                disabled={busy}
-                onClick={() => setLevel(i + 1)}
-              >
+              <div key={i} className={i === 0 ? "active" : ""}>
                 <span>LEVEL {i + 1}</span>
                 <strong>{time(l.seconds)}</strong>
                 <small>
@@ -614,19 +656,19 @@ export default function VerbMatch({
                     <Crown size={12} /> {t("冠亞軍資格", "Top-two eligible")}
                   </b>
                 )}
-              </button>
+              </div>
             ))}
           </div>
           <div className="vm-start-row">
             <p>
               {t(
-                "45 個動詞 · 每局隨機抽選及排列 · 可無限挑戰",
-                "45 verbs · New random words and order each game · Unlimited attempts",
+                "每次從 Level 1 開始，通過後自動升級 · 可無限挑戰",
+                "Always start at Level 1 and advance automatically · Unlimited attempts",
               )}
               <small>
                 {t(
-                  "限時內全數配對成功可獲 1 分，兩款共用每週 5 分上限。",
-                  "Complete every pair within the time limit for +1 point. Both modes share a weekly cap of 5.",
+                  "每次挑戰至少完成 Level 2 才得 1 分；同次升級不重複加分。兩款共用每週 5 分上限。",
+                  "Complete at least Level 2 for 1 point per challenge. Higher levels earn no extra completion points. Both modes share a weekly cap of 5.",
                 )}
               </small>
             </p>
@@ -637,7 +679,6 @@ export default function VerbMatch({
                 void call({
                   action: "verb_start",
                   mode,
-                  level,
                   requestId: crypto.randomUUID(),
                 })
               }

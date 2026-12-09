@@ -52,24 +52,29 @@ try {
   );
   for (let i = 0; i < 6; i++) {
     const mode = i % 2 ? "participle" : "past";
-    const level = (i % 4) + 1;
     const body = {
       action: "verb_start",
       mode,
-      level,
       requestId: crypto.randomUUID(),
     };
     let result = await api(body);
     let run = result.verbRun;
-    assert.equal(run.total, [20, 30, 35, 40][level - 1]);
-    assert.equal(
-      Date.parse(run.expiresAt) - Date.parse(run.startedAt),
-      [90, 70, 60, 40][level - 1] * 1000,
-    );
+    assert.equal(run.level, 1);
+    assert.equal(run.challengePoints, 0);
+    await api({ ...body, requestId: crypto.randomUUID(), level: 2 }, 400);
+    await api({ ...body, requestId: crypto.randomUUID(), level: 3 }, 400);
+    await api({ ...body, requestId: crypto.randomUUID(), level: 4 }, 400);
     const replay = await api(body);
     assert.equal(replay.verbRun.startedAt, run.startedAt);
     let lastRequest;
+    let stages = 1;
     while (run.status === "active") {
+      const previous = run;
+      assert.equal(run.total, [20, 30, 35, 40][run.level - 1]);
+      assert.equal(
+        Date.parse(run.expiresAt) - Date.parse(run.startedAt),
+        [90, 70, 60, 40][run.level - 1] * 1000,
+      );
       assert.equal(run.left.length, 5);
       assert.equal(run.right.length, 5);
       assert.ok(!("deck" in run));
@@ -103,9 +108,28 @@ try {
       };
       result = await api(lastRequest);
       run = result.verbRun;
+      if (run.id !== previous.id) {
+        stages++;
+        assert.equal(run.level, previous.level + 1);
+        assert.equal(run.challengeId, previous.challengeId);
+        assert.equal(run.bestLevel, previous.level);
+        assert.equal(run.round, 0);
+        assert.equal(
+          run.challengePoints,
+          previous.level >= 2 && i < 5 - initial ? 1 : 0,
+        );
+        const levelReplay = await api(lastRequest);
+        assert.equal(levelReplay.verbRun.id, run.id);
+        assert.equal(levelReplay.verbRun.startedAt, run.startedAt);
+        const rootReplay = await api(body);
+        assert.equal(rootReplay.verbRun.id, run.id);
+      }
     }
     assert.equal(run.status, "completed");
-    assert.equal(run.awardedPoints, i < 5 - initial ? 1 : 0);
+    assert.equal(stages, 4);
+    assert.equal(run.bestLevel, 4);
+    assert.equal(run.awardedPoints, 0);
+    assert.equal(run.challengePoints, i < 5 - initial ? 1 : 0);
     const finalReplay = await api(lastRequest);
     assert.equal(finalReplay.verbRun.awardedPoints, run.awardedPoints);
     assert.equal(finalReplay.verbRun.elapsedMs, run.elapsedMs);
@@ -116,7 +140,7 @@ try {
       1,
     );
     console.log(
-      `PASS live ${mode} level ${level}: ${run.total} pairs, verified completion, replay and weekly cap`,
+      `PASS live ${mode} challenge ${i + 1}: automatic levels 1–4, no level-one points, one level-two point only, replay and weekly cap`,
     );
   }
   const refreshed = await api({ action: "read" });

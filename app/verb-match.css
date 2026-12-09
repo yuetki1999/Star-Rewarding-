@@ -128,7 +128,12 @@
   gap: 12px;
   margin: 22px 0;
 }
-.vm-levels > button {
+.vm-route-note {
+  margin: 24px 0 -9px;
+  color: #9a83ad;
+  font-size: 12px;
+}
+.vm-levels > div {
   border: 2px solid #eee5fa;
   border-radius: 18px;
   background: #fff;
@@ -140,12 +145,12 @@
   align-items: center;
   padding: 18px 8px;
 }
-.vm-levels > button.active {
+.vm-levels > div.active {
   border-color: #ab87d7;
   background: #f7f1ff;
   color: var(--vm-purple);
 }
-.vm-levels > button > span {
+.vm-levels > div > span {
   font-size: 11px;
   letter-spacing: 1.6px;
   font-weight: 800;
@@ -424,6 +429,26 @@
   margin-top: 24px;
   font-size: 13px;
 }
+.vm-auto-pass {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-top: 18px;
+  padding: 12px 15px;
+  background: #edf9f1;
+  border: 1px solid #cee9d8;
+  border-radius: 13px;
+  color: #638e75;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.vm-auto-pass svg {
+  flex-shrink: 0;
+}
+.vm-auto-pass strong {
+  display: block;
+  font-size: 11px;
+}
 .vm-progress-label > span {
   font-size: 11px;
   color: #9c8aa8;
@@ -676,7 +701,7 @@
   .vm-levels {
     grid-template-columns: repeat(2, 1fr);
   }
-  .vm-levels > button {
+  .vm-levels > div {
     min-height: 120px;
   }
   .vm-start-row {
