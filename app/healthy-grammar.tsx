@@ -60,7 +60,6 @@ type ExerciseInfo = {
   descriptionEn: string;
   questionCount: number;
   todayPoints: number;
-  weekPoints?: number;
   todayBest: number | null;
 };
 
@@ -134,8 +133,7 @@ export function ShouldUnit({
               <div className="should-card-bottom">
                 <small>
                   <Star size={14} />
-                  {t("本週", "This week")} {e.weekPoints ?? e.todayPoints}/2 ·{" "}
-                  {e.questionCount} {t("題", "questions")}
+                  {e.todayPoints}/2 · {e.questionCount} {t("題", "questions")}
                   {e.todayBest !== null ? ` · ${e.todayBest}%` : ""}
                 </small>
                 <button
@@ -661,8 +659,8 @@ export default function ShouldPractice({
       <p className="study-rules">
         <Star size={16} />
         {t(
-          "全對 +2 分；答對 6–9 題 +1 分；少於 6 題 0 分。同一練習每週最多 2 分，只補進步差額；全園地共用每日 10 分上限。",
-          "All ten correct: +2; six to nine: +1; fewer than six: 0. Each exercise earns up to 2 weekly through improvement only. The entire garden shares a daily ten-point limit.",
+          "全對 +2 分；答對 6–9 題 +1 分；少於 6 題 0 分。同一練習每日最多 2 分，只補進步差額；全園地共用每日 10 分上限。",
+          "All ten correct: +2; six to nine: +1; fewer than six: 0. Each exercise earns up to 2 daily through improvement only. The entire garden shares a daily ten-point limit.",
         )}
       </p>
     </section>

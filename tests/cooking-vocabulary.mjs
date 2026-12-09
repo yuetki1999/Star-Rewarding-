@@ -50,9 +50,7 @@ const learner = await login("student-02"),
 const token = learner.sessionToken;
 try {
   const catalog = learner.selfStudy.exercises.filter(
-    (e) =>
-      e.family === "vocabulary" &&
-      (e.unitId === "bk5a-ch5" || e.unit === "BK 5A · Ch.5"),
+    (e) => e.family === "vocabulary" && (e.unitId === "bk5a-ch5" || e.unit === "BK 5A · Ch.5"),
   );
   check(
     catalog.length === 4 &&
@@ -154,7 +152,7 @@ try {
         Math.max(0, 10 - points),
         Math.max(
           0,
-          2 - (catalog.find((e) => e.id === mode.id)?.weekPoints ?? 0),
+          2 - (catalog.find((e) => e.id === mode.id)?.todayPoints ?? 0),
         ),
       );
     check(

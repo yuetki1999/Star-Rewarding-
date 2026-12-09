@@ -79,7 +79,6 @@ type ExerciseInfo = {
   descriptionZh: string;
   descriptionEn: string;
   todayPoints: number;
-  weekPoints?: number;
   questionCount: number;
 };
 
@@ -291,7 +290,7 @@ export function VocabularyUnit({
               <div className="cooking-mode-bottom">
                 <span>
                   <Star size={14} />
-                  {e.weekPoints ?? e.todayPoints}/2 {t("本週", "this week")}
+                  {e.todayPoints}/2 {t("今日", "today")}
                 </span>
                 <button
                   className="button"
@@ -377,9 +376,9 @@ function PromptBlanks({
 function scoreRuleText(total: number, lang: Lang) {
   const pass = Math.ceil((60 * total) / 100);
   if (lang === "zh") {
-    return `${total} 題中答對 0–${pass - 1} 題：0 分 · ${pass}–${total - 1} 題：1 分 · ${total} 題全對：2 分。同一練習每週最多 2 分，重做只補進步差額；全部自學練習共用每日 10 分上限。`;
+    return `${total} 題中答對 0–${pass - 1} 題：0 分 · ${pass}–${total - 1} 題：1 分 · ${total} 題全對：2 分。同一練習每日最多 2 分，重做只補進步差額；全部自學練習共用每日 10 分上限。`;
   }
-  return `0–${pass - 1} of ${total} correct: 0 points · ${pass}–${total - 1}: 1 point · all ${total}: 2 points. Each exercise earns up to 2 weekly; retries only top up improvement. All self-study exercises share the daily 10-point cap.`;
+  return `0–${pass - 1} of ${total} correct: 0 points · ${pass}–${total - 1}: 1 point · all ${total}: 2 points. Each exercise earns up to 2 daily; retries only top up improvement. All self-study exercises share the daily 10-point cap.`;
 }
 
 export default function VocabularyPractice({
@@ -634,8 +633,8 @@ export default function VocabularyPractice({
                 )
               : result.awardedPoints < result.targetPoints
                 ? t(
-                    "已按本週進步差額及每日剩餘額度計分。",
-                    "Points reflect this week’s improvement and remaining daily allowance.",
+                    "已按今日進步差額及每日剩餘額度計分。",
+                    "Points reflect today’s improvement and remaining daily allowance.",
                   )
                 : t(
                     "積分已儲存，亦可在積分紀錄查看。",
