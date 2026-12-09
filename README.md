@@ -14,7 +14,8 @@
 - 未領取前可取消，自動退回積分及庫存；老師可確認領取。
 - 中英文切換、列印學生卡、下載 QR、CSV 紀錄及 JSON 備份。
 - 老師手機相機掃 QR，連結直接選取學生；相機需要 HTTPS 及授權，也可上傳 QR 圖片。
-- 老師免登入加減分：掃學生 QR 後可見姓名，按「老師加減分（免登入）」輸入分類、原因及分數。持有 QR 的任何人均可使用這個入口；它不驗證操作者是老師，流水標示為「QR 掃碼（免登入）」，不冒用老師姓名。免登入回應只包含該學生基本資料及儲存結果，不提供積分餘額、其他學生、兌換或 PIN 管理。相同 request id 重試不會重複入帳。
+- 老師掃學生 QR 後，按「老師登入後加減分」，以老師平台相同的 8 位 PIN 登入，再為該學生記錄表現。後台對 `points` 及舊版 `scan_points` 均檢查有效老師 session；未登入回應 401，學生 session 回應 403。流水記錄實際登入的老師；舊有 `qr_scan` 紀錄只作歷史保留，相同 request id 重試不會重複入帳。
+- 老師登入可自行勾選「維持登入（30 天）」，預設不勾選。不勾選只儲存於目前分頁的 sessionStorage、伺服器最長 8 小時；勾選才存 localStorage、最長 30 天。登出即時撤銷該 session。舊版未選擇維持登入的老師 session 會轉為目前分頁使用，不會自動延長。
 
 ## 第一次開啟 GitHub Pages
 
@@ -101,7 +102,7 @@ spark_credentials 只保存 bcrypt（cost 10）雜湊，不保存明文 PIN。�
 
 登入前只按所選班別提供姓名、編號及識別碼，或按個人 QR 找出單一學生，不提供積分、流水、QR token 或 PIN。姓名選單是此登入方法的一部分；班別及 QR 參數亦會在後台核對，不能只傳學生 id 跳過 PIN。學校正式部署仍需按自己的帳戶管理及資料規則驗收。
 
-後台會驗證每次 API 的 opaque session，學生身份不能任意加減分或讀取其他學生紀錄，自學獎勵只由後台批改後發放。Session 原始值儲存在使用者瀏覽器 localStorage，8 小時到期；資料庫只存 SHA-256 hash，登出會即時撤銷 session。QR token 是學生識別碼，不是登入憑證。
+後台會驗證每次 API 的 opaque session，只有已登入老師可加減分，學生身份不能任意加減分或讀取其他學生紀錄，自學獎勵只由後台批改後發放。學生 session 使用 localStorage、8 小時到期；老師 session 按上述維持登入選項儲存及到期。資料庫只存 SHA-256 hash，登出會即時撤銷 session。QR token 是學生識別碼，不是登入或加分憑證。
 
 資料表啟用 RLS，撤銷 `anon` / `authenticated` 表及 RPC 權限，只允許 Edge Function 的 server-side service role 呼叫交易函式。程式碼及 GitHub Pages 不含 service role key；此 key 使用 Supabase 內建環境變數。RLS 的「enabled, no policy」資訊提示是本設計的刻意封鎖，不能加開公共讀寫 policies。
 
@@ -206,7 +207,7 @@ TEST_CREDENTIALS_FILE=/absolute/private/credentials.json npm run test:hair
 TEST_CREDENTIALS_FILE=/absolute/private/credentials.json npm run test:study:cooking
 ```
 
-另有 21 項 PIN 測試涵蓋兩種登入、全部學生身份隔離、錯誤班別／QR、登入鎖定、重設及 session 撤銷。測試須提供本機私密 credential JSON（id、role、class、pin），請勿加入 Git。28 項 API 測試涵蓋輸入驗證、角色權限、重試、退款、已領取狀態、並行名額與庫存模式、流水對帳、登出撤銷。25 項禮物測試核對 11 款名稱、價格、不限量、下架保護、兌換與全數退款，以及午餐 400 + 朋友 150 分的後台核算和重試保護。`tests/gift-transactions.sql` 以完整回滾測試下架禮物退款、有限庫存售罄及只有 450 分時可換 400 分午餐、但不可換 550 分朋友方案。測試只用原有 7A 虛構學生，勿改為真實學生資料庫。
+另有 21 項 PIN 測試涵蓋兩種登入、全部學生身份隔離、錯誤班別／QR、登入鎖定、重設及 session 撤銷。`tests/qr-points.mjs` 的 10 項檢查確認匿名／學生加減分均被拒絕及無扣分副作用；`tests/teacher-points-auth.sql` 完整回滾測試老師 PIN、8 小時／30 天到期、偽造身份、過期／登出 session、老師實際加減分及重試流水。升級先套用 `20261209135659_require_teacher_points_login.sql` 封鎖舊入口，再部署前端。測試須提供本機私密 credential JSON（id、role、class、pin），請勿加入 Git。28 項 API 測試涵蓋輸入驗證、角色權限、重試、退款、已領取狀態、並行名額與庫存模式、流水對帳、登出撤銷。25 項禮物測試核對 11 款名稱、價格、不限量、下架保護、兌換與全數退款，以及午餐 400 + 朋友 150 分的後台核算和重試保護。`tests/gift-transactions.sql` 以完整回滾測試下架禮物退款、有限庫存售罄及只有 450 分時可換 400 分午餐、但不可換 550 分朋友方案。測試只用原有 7A 虛構學生，勿改為真實學生資料庫。
 
 12 月聖誕限定服飾共六款：聖誕格紋裙、聖誕老人裝、馴鹿裝，以及新增的雪人服裝、Christmas Elf（聖誕精靈裝）、Christmas Fairy（聖誕仙子裝）。每套 50 分，按香港時間只限 12 月購買，永久擁有及全年換穿，男女造型均可使用。新服裝使用原有 SVG Avatar 共用元件，保留髮型和任意髮色，並同步顯示於學生帳戶、同學頁及老師 QR 預覽。
 

@@ -1110,8 +1110,8 @@ export default function Spark() {
                 {pendingToken && (
                   <div className="info-banner">
                     {t(
-                      "學生請輸入 PIN 登入；老師可按「老師加減分（免登入）」直接記錄表現。",
-                      "Students: enter your PIN. Teachers: choose no-login points to record performance.",
+                      "學生請輸入個人 PIN；老師須以老師 PIN 登入後，才能為此學生加減分。",
+                      "Students: enter your personal PIN. Teachers must sign in with their teacher PIN before adjusting points.",
                     )}
                   </div>
                 )}
@@ -2424,8 +2424,8 @@ export default function Spark() {
           <div className="modal-bottom no-print">
             <p>
               {t(
-                "學生登入需 PIN；老師可掃 QR 免登入加減分。",
-                "Students need a PIN. QR point entry is available without login.",
+                "學生與老師均需 PIN 登入；只有老師可以加減分。",
+                "Students and teachers need a PIN. Only signed-in teachers can adjust points.",
               )}
             </p>
             <button className="button primary" onClick={() => window.print()}>

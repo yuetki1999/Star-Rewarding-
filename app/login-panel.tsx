@@ -7,7 +7,6 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { apiFetch } from "../lib/api";
-import GuestPoints from "./guest-points";
 import SchoolAvatar, { type AvatarProfile } from "./school-avatar";
 
 type StudentOption = AvatarProfile & {
@@ -41,7 +40,7 @@ export default function LoginPanel({
   const [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
-  const [guestOpen, setGuestOpen] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   useEffect(() => {
     let ignore = false;
     setLoading(true);
@@ -70,7 +69,6 @@ export default function LoginPanel({
         setStudents(data.students ?? []);
         if (qrToken && data.students?.[0]) {
           setIdentity(data.students[0].id);
-          setMode("student");
         }
       } catch {
         if (!ignore) setError("network");
@@ -203,6 +201,7 @@ export default function LoginPanel({
             action: "login",
             identity: mode === "teacher" ? "teacher-01" : identity,
             pin,
+            ...(mode === "teacher" ? { rememberMe } : {}),
             ...(mode === "student"
               ? qrToken
                 ? { qrToken }
@@ -324,19 +323,44 @@ export default function LoginPanel({
             {t("登入", "Sign in")}
           </button>
         </div>
+        {mode === "teacher" && (
+          <div className="teacher-session-choice">
+            <label htmlFor="remember-teacher">
+              <input
+                id="remember-teacher"
+                type="checkbox"
+                checked={rememberMe}
+                disabled={busy}
+                onChange={(e) => setRememberMe(e.target.checked)}
+              />
+              {t("維持登入（30 天）", "Keep me signed in (30 days)")}
+            </label>
+            <small>
+              {t(
+                "只在私人裝置勾選；不勾選則關閉此分頁後需重新登入，最長 8 小時。",
+                "Use on a private device. Otherwise, sign in again after closing this tab; sessions last up to 8 hours.",
+              )}
+            </small>
+          </div>
+        )}
       </form>
       {qrStudent && (
         <section className="guest-access">
           <button
             className="button secondary"
-            aria-expanded={guestOpen}
-            onClick={() => setGuestOpen((v) => !v)}
+            onClick={() => {
+              setMode("teacher");
+              setPin("");
+            }}
           >
-            {t("老師加減分（免登入）", "Teacher points (no login)")}
+            {t("老師登入後加減分", "Sign in as teacher to adjust points")}
           </button>
-          {guestOpen && (
-            <GuestPoints qrToken={qrToken} student={qrStudent} lang={lang} />
-          )}
+          <p>
+            {t(
+              "使用老師平台相同的 8 位 PIN。",
+              "Use the same 8-digit PIN as the teacher platform.",
+            )}
+          </p>
         </section>
       )}
       {loading && (

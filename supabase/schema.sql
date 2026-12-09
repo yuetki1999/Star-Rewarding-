@@ -650,21 +650,6 @@ DECLARE
 BEGIN
  -- Small demo: serialize writes in the transaction to guard balance, stock and pickup capacity.
  IF action NOT IN ('read','message_thread','study_analytics') THEN PERFORM pg_advisory_xact_lock(8301130); END IF;
- IF action='scan_points' THEN
-  SELECT id INTO student FROM public.spark_students WHERE token=p_body->>'qrToken';
-  IF student IS NULL THEN RETURN jsonb_build_object('error','INVALID_QR','__http',404); END IF;
-  IF key IS NULL OR key !~ '^[a-f0-9-]{36}$' OR jsonb_typeof(p_body->'delta') IS DISTINCT FROM 'number' OR coalesce(p_body->>'delta','') !~ '^-?[0-9]{1,4}$' THEN RETURN jsonb_build_object('error','INVALID_AMOUNT','__http',400); END IF;
-  delta:=(p_body->>'delta')::integer;
-  IF delta=0 OR abs(delta)>1000 OR length(coalesce(p_body->>'note',''))>200 THEN RETURN jsonb_build_object('error','INVALID_AMOUNT','__http',400); END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.spark_reasons WHERE id=p_body->>'reason' AND category=p_body->>'category' AND sign=sign(delta)) THEN RETURN jsonb_build_object('error','INVALID_REASON','__http',400); END IF;
-  SELECT * INTO old FROM public.spark_ledger WHERE id=key;
-  IF old.id IS NULL THEN
-   INSERT INTO public.spark_ledger(id,student_id,delta,category,reason,note,actor) VALUES(key,student,delta,p_body->>'category',p_body->>'reason',trim(coalesce(p_body->>'note','')),'qr_scan');
-   UPDATE public.spark_students SET balance=balance+delta WHERE id=student;
-  ELSIF old.actor!='qr_scan' OR old.student_id!=student OR old.delta!=delta OR old.category!=p_body->>'category' OR old.reason!=p_body->>'reason' OR old.note!=trim(coalesce(p_body->>'note','')) THEN RETURN jsonb_build_object('error','REQUEST_CONFLICT','__http',409);
-  END IF;
-  RETURN jsonb_build_object('ok',true,'delta',delta,'student',(SELECT jsonb_build_object('id',id,'zh',zh,'en',en,'class',class,'no',no,'avatar_style',avatar_style,'avatar_outfit',avatar_outfit,'avatar_hair',avatar_hair,'avatar_hair_color',avatar_hair_color,'avatar_version',avatar_version,'avatar_updated_at',avatar_updated_at) FROM public.spark_students WHERE id=student));
- END IF;
  IF action='login_options' THEN
   IF coalesce(p_body->>'qrToken','')!='' THEN
    SELECT id INTO login_student FROM public.spark_students WHERE token=p_body->>'qrToken';
@@ -691,7 +676,7 @@ BEGIN
   UPDATE public.spark_credentials SET failed_attempts=0,locked_until=null WHERE identity=credential.identity;
   actor_id:=p_body->>'identity';
   DELETE FROM public.spark_sessions WHERE expires_at<now();
-  INSERT INTO public.spark_sessions(id,identity,expires_at) VALUES(p_session,actor_id,now()+interval '8 hours');
+  INSERT INTO public.spark_sessions(id,identity,expires_at) VALUES(p_session,actor_id,now()+CASE WHEN actor_profile->>'role'='teacher' AND p_body->'rememberMe'='true'::jsonb THEN interval '30 days' ELSE interval '8 hours' END);
  ELSE
   SELECT i.id,i.profile INTO actor_id,actor_profile FROM public.spark_sessions s JOIN public.spark_identities i ON i.id=s.identity WHERE s.id=p_session AND s.expires_at>now();
   IF actor_id IS NULL THEN
@@ -700,6 +685,12 @@ BEGIN
   END IF;
  END IF;
  teacher:=actor_profile->>'role'='teacher';
+ IF action='scan_points' THEN
+  IF NOT teacher THEN RETURN jsonb_build_object('error','FORBIDDEN','__http',403); END IF;
+  SELECT id INTO student FROM public.spark_students WHERE token=p_body->>'qrToken';
+  IF student IS NULL THEN RETURN jsonb_build_object('error','INVALID_QR','__http',404); END IF;
+  action:='points';
+ END IF;
  IF action='study_analytics' THEN
   IF NOT teacher THEN RETURN jsonb_build_object('error','FORBIDDEN','__http',403); END IF;
   RETURN public.spark_teacher_analytics(actor_id,p_body);
