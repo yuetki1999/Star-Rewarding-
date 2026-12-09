@@ -263,7 +263,7 @@ try {
   r = await call({ action: "export" }, adminToken);
   check(
     r.status === 200 &&
-      r.data.schemaVersion === 9 &&
+      r.data.schemaVersion === 10 &&
       Array.isArray(r.data.studyAttempts) &&
       !("studyAttempts" in final.data),
     "Teacher backup includes practice history; student responses exclude school-wide attempts",

@@ -627,6 +627,8 @@ export default function Spark() {
               zh:
                 (
                   {
+                    "verb-match-completion": "5Blue 動詞對對碰 · 完成獎勵",
+                    "verb-match-prize": "5Blue 動詞對對碰 · 每週爭霸獎勵",
                     "p5-bk5a-grammar-quantifiers": "BK 5A · 數量詞",
                     "p5-bk5a-grammar-sequence": "BK 5A · 步驟連接詞",
                     "p5-bk5a-ch5-match": "BK 5A Ch.5 · 圖片配對",
@@ -661,6 +663,8 @@ export default function Spark() {
               en:
                 (
                   {
+                    "verb-match-completion": "5Blue Verb Match · Completion reward",
+                    "verb-match-prize": "5Blue Verb Match · Weekly championship prize",
                     "p5-bk5a-grammar-quantifiers": "BK 5A · Quantifiers",
                     "p5-bk5a-ch6-should-choice":
                       "Ch.6 Healthy Eating · Choose should / shouldn’t",

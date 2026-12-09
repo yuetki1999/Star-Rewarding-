@@ -39,6 +39,7 @@ CREATE OR REPLACE FUNCTION public.spark_study_summary(p_student text) RETURNS js
   'nextResetAt',(((now() AT TIME ZONE 'Asia/Hong_Kong')::date+1)::timestamp AT TIME ZONE 'Asia/Hong_Kong'),
   'allowedLevels',to_jsonb(public.spark_study_levels(p_student)),
   'dailyLimit',10,
+  'verbMatch',public.spark_verb_summary(p_student),
   'dailyPoints',coalesce((SELECT sum(awarded_points) FROM public.spark_study_attempts WHERE student_id=p_student AND learning_day=(now() AT TIME ZONE 'Asia/Hong_Kong')::date),0),
   'exercises',coalesce((SELECT jsonb_agg(e.profile||jsonb_build_object(
     'id',e.id,'questionCount',coalesce((e.profile->>'questionCount')::integer,jsonb_array_length(e.questions)),

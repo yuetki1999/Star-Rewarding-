@@ -191,7 +191,7 @@ try {
   );
   const backup = (await call({ action: "export" }, admin.sessionToken)).data;
   check(
-    backup.schemaVersion === 9 &&
+    backup.schemaVersion === 10 &&
       backup.studyAttempts.some(
         (a) => a.exercise_profile.family === "vocabulary" && a.correct === 10,
       ),

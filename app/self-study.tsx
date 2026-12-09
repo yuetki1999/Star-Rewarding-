@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import "./self-study.css";
 import AnimalCatch, { type AnimalAttempt } from "./animal-catch";
+import VerbMatch, { type VerbSummary } from "./verb-match";
 import ShouldPractice, {
   ShouldUnit,
   type ShouldAttempt,
@@ -81,6 +82,7 @@ type Result = Attempt & {
   submittedAt: string;
 };
 export type StudySummary = {
+  verbMatch?: VerbSummary | null;
   allowedLevels?: string[];
   day: string;
   nextResetAt: string;
@@ -127,6 +129,7 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const [result, setResult] = useState<Result | null>(null);
   const [level, setLevel] = useState("P3");
   const [notice, setNotice] = useState("");
+  const [verbMatch, setVerbMatch] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const pending = useRef(false);
   // A retry after a lost response must send exactly the same answers.
@@ -285,6 +288,20 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
       )}
     </p>
   );
+  if (verbMatch && summary.verbMatch)
+    return (
+      <VerbMatch
+        initialSummary={summary.verbMatch}
+        lang={lang}
+        onBack={() => {
+          setVerbMatch(false);
+          focusHeading();
+        }}
+        onRefresh={() => {
+          void action({ action: "read" });
+        }}
+      />
+    );
   if (animal)
     return (
       <AnimalCatch
@@ -414,6 +431,37 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
 
       {!attempt && !result && (
         <>
+          {summary.verbMatch && (
+            <article className="vm-feature-card">
+              <Trophy size={28} />
+              <div>
+                <h3>{t("5Blue · 動詞對對碰", "5Blue · Verb Match Madness")}</h3>
+                <p>
+                  {t(
+                    "過去式 × 過去分詞 · 四個限時難度 · 每週爭霸戰",
+                    "Past tense × Past participle · Four timed levels · Weekly championship",
+                  )}
+                </p>
+                <p>
+                  {t(
+                    `本週完成獎勵 ${summary.verbMatch.weeklyPoints}/5 分 · 冠軍 +40 分`,
+                    `Weekly completion points ${summary.verbMatch.weeklyPoints}/5 · First prize +40`,
+                  )}
+                </p>
+              </div>
+              <button
+                className="button"
+                disabled={locked}
+                onClick={() => {
+                  setVerbMatch(true);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                {t("開始配對", "Let's match")}
+                <ArrowRight size={17} />
+              </button>
+            </article>
+          )}
           <div className="study-level-picker">
             {levels.length > 1 ? (
               <div
@@ -623,8 +671,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
               </p>
               <p>
                 {t(
-                  "同一練習每日最多 2 分；重做只補進步差額。全園地每日最多 10 分，達上限仍可練習。",
-                  "Each exercise can earn up to 2 points a day. Retries earn only the improvement difference. The whole garden is capped at 10 points daily; practice stays open.",
+                  "同一練習每日最多 2 分；重做只補進步差額。一般練習每日最多 10 分，達上限仍可練習。",
+                  "Each regular exercise can earn up to 2 points a day. Retries earn only the improvement difference. Regular exercises share a daily limit of 10 points; practice stays open.",
                 )}
               </p>
             </div>

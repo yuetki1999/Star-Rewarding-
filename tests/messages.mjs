@@ -111,7 +111,7 @@ try {
   r = await call({ action: "export" }, teacher.sessionToken);
   check(
     r.status === 200 &&
-      r.data.schemaVersion === 9 &&
+      r.data.schemaVersion === 10 &&
       Array.isArray(r.data.privateMessages),
     "Miss Lau backup includes durable private messages",
   );

@@ -180,7 +180,7 @@ check(
 );
 r = await call({ action: "export" }, admin.sessionToken);
 check(
-  r.data.schemaVersion === 9 &&
+  r.data.schemaVersion === 10 &&
     Array.isArray(r.data.avatarItems) &&
     r.data.avatarItems.some(
       (i) => i.student_id === "student-02" && i.outfit_id === "galaxy",

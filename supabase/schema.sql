@@ -40,6 +40,237 @@ ALTER TABLE public.spark_avatar_items ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.spark_outfits,public.spark_avatar_items FROM PUBLIC,anon,authenticated;
 GRANT ALL ON public.spark_outfits,public.spark_avatar_items TO service_role;
 
+-- 5Blue Match Madness. Answers, time, weekly caps and prizes are verified in Postgres.
+CREATE TABLE public.spark_verbs(base text PRIMARY KEY,past text NOT NULL,participle text NOT NULL,meaning text NOT NULL);
+CREATE TABLE public.spark_verb_weeks(
+ week_start date PRIMARY KEY, cutoff timestamptz NOT NULL,
+ finalized_at timestamptz, winners jsonb NOT NULL DEFAULT '[]'::jsonb
+);
+CREATE TABLE public.spark_verb_runs(
+ id text PRIMARY KEY, student_id text NOT NULL REFERENCES public.spark_students(id),
+ week_start date NOT NULL REFERENCES public.spark_verb_weeks(week_start),
+ mode text NOT NULL CHECK(mode IN ('past','participle')), level integer NOT NULL CHECK(level BETWEEN 1 AND 4),
+ deck jsonb NOT NULL CHECK(jsonb_typeof(deck)='array'), round_no integer NOT NULL DEFAULT 0,
+ rounds jsonb NOT NULL DEFAULT '[]'::jsonb,
+ started_at timestamptz NOT NULL, expires_at timestamptz NOT NULL,
+ status text NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed','expired','abandoned')),
+ completed_at timestamptz, elapsed_ms integer, awarded_points integer NOT NULL DEFAULT 0 CHECK(awarded_points BETWEEN 0 AND 1),
+ CHECK((status='completed')=(completed_at IS NOT NULL)),
+ CHECK(expires_at>started_at)
+);
+CREATE INDEX spark_verb_week_results ON public.spark_verb_runs(week_start,student_id,level DESC,elapsed_ms,completed_at) WHERE status='completed';
+CREATE UNIQUE INDEX spark_verb_one_active ON public.spark_verb_runs(student_id) WHERE status='active';
+ALTER TABLE public.spark_verbs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.spark_verb_weeks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.spark_verb_runs ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.spark_verbs,public.spark_verb_weeks,public.spark_verb_runs FROM PUBLIC,anon,authenticated;
+GRANT ALL ON public.spark_verbs,public.spark_verb_weeks,public.spark_verb_runs TO service_role;
+
+-- Hong Kong Monday 00:00 to Sunday 23:59. The final minute is reserved for settlement.
+CREATE OR REPLACE FUNCTION public.spark_verb_week(p_at timestamptz) RETURNS date
+LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT date_trunc('week',p_at AT TIME ZONE 'Asia/Hong_Kong')::date;
+$$;
+CREATE OR REPLACE FUNCTION public.spark_verb_ranking(p_week date) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ WITH best AS (
+  SELECT DISTINCT ON (r.student_id) r.student_id,r.level,r.mode,r.elapsed_ms,r.completed_at
+  FROM public.spark_verb_runs r WHERE r.week_start=p_week AND r.status='completed'
+  ORDER BY r.student_id,r.level DESC,r.elapsed_ms,r.completed_at,r.id
+ ), ordered AS (
+  SELECT *,row_number() OVER(ORDER BY level DESC,elapsed_ms,completed_at,student_id) AS position,
+   count(*) FILTER(WHERE level>=3) OVER() AS qualified FROM best
+ ), placed AS (
+  SELECT *,CASE WHEN level>=3 THEN position ELSE position+greatest(0,2-qualified) END AS place FROM ordered
+ )
+ SELECT coalesce(jsonb_agg(jsonb_build_object(
+  'studentId',p.student_id,'name',s.en,'zh',s.zh,'no',s.no,'place',place,'level',p.level,
+  'mode',p.mode,'elapsedMs',p.elapsed_ms,'achievedAt',p.completed_at,
+  'prize',CASE place WHEN 1 THEN 40 WHEN 2 THEN 30 WHEN 3 THEN 20 WHEN 4 THEN 10 ELSE 0 END
+ ) ORDER BY place),'[]'::jsonb)
+ FROM placed p JOIN public.spark_students s ON s.id=p.student_id;
+$$;
+
+-- Idempotent catch-up also runs on game entry, so a delayed scheduler cannot lose prizes.
+CREATE OR REPLACE FUNCTION public.spark_verb_settle() RETURNS integer
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE w public.spark_verb_weeks%ROWTYPE; standings jsonb; item jsonb; awarded integer; n integer:=0;
+BEGIN
+ PERFORM pg_advisory_xact_lock(8301130);
+ FOR w IN SELECT * FROM public.spark_verb_weeks WHERE finalized_at IS NULL AND cutoff<=clock_timestamp() ORDER BY week_start FOR UPDATE LOOP
+  UPDATE public.spark_verb_runs SET status='expired' WHERE week_start=w.week_start AND status='active';
+  standings:=public.spark_verb_ranking(w.week_start);
+  FOR item IN SELECT value FROM jsonb_array_elements(standings) WHERE (value->>'prize')::integer>0 LOOP
+   INSERT INTO public.spark_ledger(id,student_id,delta,category,reason,note,actor,created_at)
+   VALUES('verb-prize-'||w.week_start||'-'||(item->>'studentId'),item->>'studentId',(item->>'prize')::integer,
+    'self_study','verb-match-prize','5Blue · '||w.week_start||' · #'||(item->>'place')||' · Level '||(item->>'level')||' · '||round((item->>'elapsedMs')::numeric/1000,2)||'s','system:verb-championship',clock_timestamp())
+   ON CONFLICT(id) DO NOTHING;
+   GET DIAGNOSTICS awarded=ROW_COUNT;
+   IF awarded=1 THEN UPDATE public.spark_students SET balance=balance+(item->>'prize')::integer WHERE id=item->>'studentId'; END IF;
+  END LOOP;
+  UPDATE public.spark_verb_weeks SET finalized_at=clock_timestamp(),winners=standings WHERE week_start=w.week_start;
+  n:=n+1;
+ END LOOP;
+ RETURN n;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.spark_verb_summary(p_student text) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM public.spark_students WHERE id=p_student AND class='5Blue') THEN
+ jsonb_build_object(
+  'weekStart',public.spark_verb_week(now()),
+  'cutoff',((public.spark_verb_week(now())+7)::timestamp AT TIME ZONE 'Asia/Hong_Kong')-interval '1 minute',
+  'nextWeekAt',((public.spark_verb_week(now())+7)::timestamp AT TIME ZONE 'Asia/Hong_Kong'),
+  'serverNow',clock_timestamp(),
+  'weeklyPoints',coalesce((SELECT sum(awarded_points) FROM public.spark_verb_runs WHERE student_id=p_student AND week_start=public.spark_verb_week(now())),0),
+  'weeklyLimit',5,
+  'studentId',p_student,
+  'leaderboard',coalesce((SELECT CASE WHEN finalized_at IS NOT NULL THEN winners ELSE public.spark_verb_ranking(week_start) END FROM public.spark_verb_weeks WHERE week_start=public.spark_verb_week(now())),'[]'::jsonb),
+  'finalized',coalesce((SELECT finalized_at IS NOT NULL FROM public.spark_verb_weeks WHERE week_start=public.spark_verb_week(now())),false),
+  'previous',(SELECT jsonb_build_object('weekStart',week_start,'finalizedAt',finalized_at,'leaderboard',winners) FROM public.spark_verb_weeks WHERE finalized_at IS NOT NULL AND week_start<public.spark_verb_week(now()) ORDER BY week_start DESC LIMIT 1),
+  'activeRunId',(SELECT id FROM public.spark_verb_runs WHERE student_id=p_student AND status='active' AND expires_at>clock_timestamp())
+ ) ELSE NULL END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.spark_verb_state(p_run public.spark_verb_runs) RETURNS jsonb
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT jsonb_build_object(
+  'id',p_run.id,'mode',p_run.mode,'level',p_run.level,'round',p_run.round_no,
+  'total',jsonb_array_length(p_run.deck),'matched',p_run.round_no*5,
+  'startedAt',p_run.started_at,'expiresAt',p_run.expires_at,'serverNow',clock_timestamp(),
+  'status',p_run.status,'elapsedMs',p_run.elapsed_ms,'awardedPoints',p_run.awarded_points,
+  'left',CASE WHEN p_run.status='active' THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',v->>'leftId','word',v->>'base') ORDER BY v->>'leftOrder') FROM jsonb_array_elements(p_run.deck) WITH ORDINALITY q(v,i) WHERE i>p_run.round_no*5 AND i<=(p_run.round_no+1)*5),'[]'::jsonb) ELSE '[]'::jsonb END,
+  'right',CASE WHEN p_run.status='active' THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',v->>'rightId','word',v->>p_run.mode) ORDER BY v->>'rightOrder') FROM jsonb_array_elements(p_run.deck) WITH ORDINALITY q(v,i) WHERE i>p_run.round_no*5 AND i<=(p_run.round_no+1)*5),'[]'::jsonb) ELSE '[]'::jsonb END
+ );
+$$;
+
+CREATE OR REPLACE FUNCTION public.spark_verb_api(p_student text,p_body jsonb) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
+DECLARE a public.spark_verb_runs%ROWTYPE; act text:=p_body->>'action'; stamp timestamptz; wk date; cutoff_at timestamptz;
+ lvl integer; duration integer; target integer; shuffled jsonb; pair jsonb; verb jsonb; left_seen text[]; right_seen text[]; earned integer; award integer:=0;
+BEGIN
+ PERFORM pg_advisory_xact_lock(8301130);
+ IF NOT EXISTS(SELECT 1 FROM public.spark_students s JOIN public.spark_identities i ON i.id=s.id WHERE s.id=p_student AND s.class='5Blue' AND i.profile->>'role'='student') THEN
+  RETURN jsonb_build_object('error','VERB_CLASS_FORBIDDEN','__http',403);
+ END IF;
+ PERFORM public.spark_verb_settle();
+ stamp:=clock_timestamp(); wk:=public.spark_verb_week(stamp);
+ cutoff_at:=((wk+7)::timestamp AT TIME ZONE 'Asia/Hong_Kong')-interval '1 minute';
+ IF act='verb_summary' THEN RETURN jsonb_build_object('verbSummary',public.spark_verb_summary(p_student)); END IF;
+ IF act='verb_start' THEN
+  IF coalesce(p_body->>'requestId','') !~ '^[a-f0-9-]{36}$' OR coalesce(p_body->>'level','') !~ '^[1-4]$' OR coalesce(p_body->>'mode','') NOT IN ('past','participle') THEN
+   RETURN jsonb_build_object('error','INVALID_VERB_GAME','__http',400);
+  END IF;
+  SELECT * INTO a FROM public.spark_verb_runs WHERE id=p_body->>'requestId';
+  IF a.id IS NOT NULL THEN
+   IF a.student_id!=p_student OR a.level!=(p_body->>'level')::integer OR a.mode!=p_body->>'mode' THEN RETURN jsonb_build_object('error','VERB_CONFLICT','__http',409); END IF;
+  ELSE
+   IF stamp>=cutoff_at THEN RETURN jsonb_build_object('error','VERB_WEEK_CLOSED','__http',409); END IF;
+   lvl:=(p_body->>'level')::integer; duration:=(ARRAY[90,70,60,40])[lvl]; target:=(ARRAY[20,30,35,40])[lvl];
+   INSERT INTO public.spark_verb_weeks(week_start,cutoff) VALUES(wk,cutoff_at) ON CONFLICT(week_start) DO NOTHING;
+   SELECT jsonb_agg(to_jsonb(v)||jsonb_build_object('leftId',gen_random_uuid(),'rightId',gen_random_uuid(),'leftOrder',random(),'rightOrder',random()) ORDER BY ord) INTO shuffled
+   FROM (SELECT *,row_number() OVER() AS ord FROM (SELECT * FROM public.spark_verbs ORDER BY random() LIMIT target) chosen) v;
+   UPDATE public.spark_verb_runs SET status='abandoned' WHERE student_id=p_student AND status='active';
+   INSERT INTO public.spark_verb_runs(id,student_id,week_start,mode,level,deck,started_at,expires_at)
+   VALUES(p_body->>'requestId',p_student,wk,p_body->>'mode',lvl,shuffled,stamp,least(stamp+make_interval(secs=>duration),cutoff_at)) RETURNING * INTO a;
+  END IF;
+ ELSIF act IN ('verb_state','verb_round','verb_abandon') THEN
+  SELECT * INTO a FROM public.spark_verb_runs WHERE id=p_body->>'runId' AND student_id=p_student FOR UPDATE;
+  IF a.id IS NULL THEN RETURN jsonb_build_object('error','VERB_NOT_FOUND','__http',404); END IF;
+ ELSE RETURN jsonb_build_object('error','INVALID_VERB_ACTION','__http',400);
+ END IF;
+ IF act='verb_round' THEN
+  IF jsonb_typeof(p_body->'matches') IS DISTINCT FROM 'array' OR coalesce(p_body->>'round','') !~ '^[0-7]$' THEN RETURN jsonb_build_object('error','INVALID_VERB_MATCH','__http',400); END IF;
+  IF (p_body->>'round')::integer<a.round_no THEN
+   IF a.rounds->(p_body->>'round')::integer IS DISTINCT FROM p_body->'matches' THEN RETURN jsonb_build_object('error','VERB_CONFLICT','__http',409); END IF;
+   RETURN jsonb_build_object('verbRun',public.spark_verb_state(a),'verbSummary',public.spark_verb_summary(p_student));
+  END IF;
+  IF (p_body->>'round')::integer!=a.round_no THEN RETURN jsonb_build_object('error','VERB_CONFLICT','__http',409); END IF;
+ END IF;
+ IF a.status='active' AND stamp>=a.expires_at THEN
+  UPDATE public.spark_verb_runs SET status='expired' WHERE id=a.id RETURNING * INTO a;
+ END IF;
+ IF act='verb_abandon' AND a.status='active' THEN
+  UPDATE public.spark_verb_runs SET status='abandoned' WHERE id=a.id RETURNING * INTO a;
+ ELSIF act='verb_round' AND a.status='active' THEN
+  IF jsonb_array_length(p_body->'matches')!=5 THEN RETURN jsonb_build_object('error','INVALID_VERB_MATCH','__http',400); END IF;
+  left_seen:=ARRAY[]::text[];right_seen:=ARRAY[]::text[];
+  FOR pair IN SELECT value FROM jsonb_array_elements(p_body->'matches') LOOP
+   SELECT v INTO verb FROM jsonb_array_elements(a.deck) WITH ORDINALITY q(v,i)
+    WHERE i>a.round_no*5 AND i<=(a.round_no+1)*5 AND v->>'leftId'=pair->>'leftId' AND v->>'rightId'=pair->>'rightId';
+   IF verb IS NULL OR pair->>'leftId'=ANY(left_seen) OR pair->>'rightId'=ANY(right_seen) THEN
+    RETURN jsonb_build_object('error','INVALID_VERB_MATCH','__http',400);
+   END IF;
+   left_seen:=array_append(left_seen,pair->>'leftId');right_seen:=array_append(right_seen,pair->>'rightId');
+  END LOOP;
+  IF (a.round_no+1)*5=jsonb_array_length(a.deck) THEN
+   SELECT coalesce(sum(awarded_points),0) INTO earned FROM public.spark_verb_runs WHERE student_id=p_student AND week_start=a.week_start;
+   award:=CASE WHEN earned<5 THEN 1 ELSE 0 END;
+   UPDATE public.spark_verb_runs SET round_no=round_no+1,rounds=rounds||jsonb_build_array(p_body->'matches'),status='completed',completed_at=stamp,
+    elapsed_ms=greatest(1,ceil(extract(epoch FROM stamp-started_at)*1000)::integer),awarded_points=award WHERE id=a.id RETURNING * INTO a;
+   IF award>0 THEN
+    INSERT INTO public.spark_ledger(id,student_id,delta,category,reason,note,actor,created_at)
+    VALUES('verb-complete-'||a.id,p_student,1,'self_study','verb-match-completion','5Blue · Level '||a.level||' · '||CASE WHEN a.mode='past' THEN 'Past tense' ELSE 'Past participle' END||' · '||a.week_start,p_student,stamp);
+    UPDATE public.spark_students SET balance=balance+1 WHERE id=p_student;
+   END IF;
+  ELSE
+   UPDATE public.spark_verb_runs SET round_no=round_no+1,rounds=rounds||jsonb_build_array(p_body->'matches') WHERE id=a.id RETURNING * INTO a;
+  END IF;
+ END IF;
+ RETURN jsonb_build_object('verbRun',public.spark_verb_state(a),'verbSummary',public.spark_verb_summary(p_student));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.spark_verb_week(timestamptz),public.spark_verb_ranking(date),public.spark_verb_settle(),public.spark_verb_summary(text),public.spark_verb_state(public.spark_verb_runs),public.spark_verb_api(text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.spark_verb_week(timestamptz),public.spark_verb_ranking(date),public.spark_verb_settle(),public.spark_verb_summary(text),public.spark_verb_state(public.spark_verb_runs),public.spark_verb_api(text,jsonb) TO service_role;
+
+INSERT INTO public.spark_verbs(base,past,participle,meaning) VALUES
+('be','was / were','been','是／在'),
+('become','became','become','成為'),
+('begin','began','begun','開始'),
+('break','broke','broken','打破'),
+('bring','brought','brought','帶來'),
+('buy','bought','bought','購買'),
+('come','came','come','來'),
+('do','did','done','做'),
+('drink','drank','drunk','喝'),
+('eat','ate','eaten','吃'),
+('find','found','found','找到'),
+('get','got','got','得到'),
+('give','gave','given','給予'),
+('go','went','gone','去'),
+('have','had','had','有'),
+('know','knew','known','知道'),
+('leave','left','left','離開'),
+('make','made','made','製作'),
+('meet','met','met','見面'),
+('read','read','read','閱讀'),
+('run','ran','run','跑'),
+('say','said','said','說'),
+('see','saw','seen','看見'),
+('sit','sat','sat','坐'),
+('speak','spoke','spoken','說話'),
+('swim','swam','swum','游泳'),
+('take','took','taken','拿／乘搭'),
+('think','thought','thought','想／認為'),
+('wear','wore','worn','穿戴'),
+('write','wrote','written','寫'),
+('ask','asked','asked','問'),
+('carry','carried','carried','攜帶'),
+('clean','cleaned','cleaned','清潔'),
+('enjoy','enjoyed','enjoyed','享受'),
+('finish','finished','finished','完成'),
+('help','helped','helped','幫助'),
+('like','liked','liked','喜歡'),
+('live','lived','lived','居住'),
+('plan','planned','planned','計劃'),
+('play','played','played','玩'),
+('practise','practised','practised','練習'),
+('stop','stopped','stopped','停止'),
+('study','studied','studied','學習'),
+('visit','visited','visited','探訪／參觀'),
+('watch','watched','watched','觀看');
+
 -- Private question bank and permanent practice history. Only the server role can access these.
 CREATE TABLE public.spark_study_exercises (
  id text PRIMARY KEY, profile jsonb NOT NULL, questions jsonb NOT NULL CHECK(jsonb_array_length(questions) IN (5,8,10,13,24)),
@@ -81,6 +312,7 @@ CREATE OR REPLACE FUNCTION public.spark_study_summary(p_student text) RETURNS js
   'nextResetAt',(((now() AT TIME ZONE 'Asia/Hong_Kong')::date+1)::timestamp AT TIME ZONE 'Asia/Hong_Kong'),
   'allowedLevels',to_jsonb(public.spark_study_levels(p_student)),
   'dailyLimit',10,
+  'verbMatch',public.spark_verb_summary(p_student),
   'dailyPoints',coalesce((SELECT sum(awarded_points) FROM public.spark_study_attempts WHERE student_id=p_student AND learning_day=(now() AT TIME ZONE 'Asia/Hong_Kong')::date),0),
   'exercises',coalesce((SELECT jsonb_agg(e.profile||jsonb_build_object(
     'id',e.id,'questionCount',coalesce((e.profile->>'questionCount')::integer,jsonb_array_length(e.questions)),
@@ -691,6 +923,10 @@ BEGIN
   IF student IS NULL THEN RETURN jsonb_build_object('error','INVALID_QR','__http',404); END IF;
   action:='points';
  END IF;
+ IF action LIKE 'verb_%' THEN
+  IF teacher THEN RETURN jsonb_build_object('error','FORBIDDEN','__http',403); END IF;
+  RETURN public.spark_verb_api(actor_id,p_body);
+ END IF;
  IF action='study_analytics' THEN
   IF NOT teacher THEN RETURN jsonb_build_object('error','FORBIDDEN','__http',403); END IF;
   RETURN public.spark_teacher_analytics(actor_id,p_body);
@@ -827,7 +1063,7 @@ BEGIN
  'gifts',(SELECT jsonb_agg(profile||jsonb_build_object('cost',cost,'stock',stock,'active',active,'sortOrder',sort_order,'friendCost',friend_cost) ORDER BY active DESC,sort_order,cost,id) FROM public.spark_gifts),
  'slots',(SELECT jsonb_agg(jsonb_build_object('slot',v,'remaining',greatest(0,3-(SELECT count(*) FROM public.spark_redemptions WHERE slot=v AND status!='cancelled'))) ORDER BY v) FROM jsonb_array_elements_text(allowed_slots) v),
  'serverTime',now()) INTO result;
- IF action='export' THEN result:=result||jsonb_build_object('schemaVersion',9,'privateMessages',CASE WHEN actor_id='teacher-01' THEN (SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY created_at,id),'[]'::jsonb) FROM public.spark_messages m) ELSE '[]'::jsonb END,'hairItems',(SELECT coalesce(jsonb_agg(to_jsonb(h)),'[]'::jsonb) FROM public.spark_hair_items h),'studyAttempts',(SELECT coalesce(jsonb_agg(to_jsonb(a)),'[]'::jsonb) FROM public.spark_study_attempts a),'exportedAt',now(),'avatarItems',(SELECT coalesce(jsonb_agg(to_jsonb(i)),'[]'::jsonb) FROM public.spark_avatar_items i)); END IF;
+ IF action='export' THEN result:=result||jsonb_build_object('schemaVersion',10,'verbRuns',(SELECT coalesce(jsonb_agg(to_jsonb(v)),'[]'::jsonb) FROM public.spark_verb_runs v),'verbWeeks',(SELECT coalesce(jsonb_agg(to_jsonb(w)),'[]'::jsonb) FROM public.spark_verb_weeks w),'privateMessages',CASE WHEN actor_id='teacher-01' THEN (SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY created_at,id),'[]'::jsonb) FROM public.spark_messages m) ELSE '[]'::jsonb END,'hairItems',(SELECT coalesce(jsonb_agg(to_jsonb(h)),'[]'::jsonb) FROM public.spark_hair_items h),'studyAttempts',(SELECT coalesce(jsonb_agg(to_jsonb(a)),'[]'::jsonb) FROM public.spark_study_attempts a),'exportedAt',now(),'avatarItems',(SELECT coalesce(jsonb_agg(to_jsonb(i)),'[]'::jsonb) FROM public.spark_avatar_items i)); END IF;
  IF action='pin_reset' THEN result:=result||jsonb_build_object('issuedPin',p_body->>'newPin'); END IF;
  RETURN result||study_response;
 END;
@@ -863,3 +1099,7 @@ INSERT INTO public.spark_study_exercises(id,profile,questions,sort_order,active)
 ('p3-bk3a-ch6-animal-cloze','{"zh":"看圖句子填空","en":"Picture sentence gaps","descriptionZh":"看動物圖片及句子，填入正確的動物名稱。","descriptionEn":"Use the picture and sentence to fill in the animal name.","level":"P3","family":"vocabulary","kind":"animal-world","format":"cloze","unit":"BK 3A · Ch.6","unitId":"animal-world","questionCount":10}'::jsonb,'[{"photo":0,"audioIndex":0,"hintLength":6,"prompt":"The _____ has a hard shell.","answerText":"turtle","acceptedAnswers":[],"transcript":"The turtle has a hard shell.","explanationZh":"turtle：烏龜。The turtle has a hard shell.","explanationEn":"The turtle has a hard shell."},{"photo":1,"audioIndex":1,"hintLength":5,"prompt":"The _____ has sharp teeth and a fin on its back.","answerText":"shark","acceptedAnswers":[],"transcript":"The shark has sharp teeth and a fin on its back.","explanationZh":"shark：鯊魚。The shark has sharp teeth and a fin on its back.","explanationEn":"The shark has sharp teeth and a fin on its back."},{"photo":2,"audioIndex":2,"hintLength":7,"prompt":"The _____ has a very long neck.","answerText":"giraffe","acceptedAnswers":[],"transcript":"The giraffe has a very long neck.","explanationZh":"giraffe：長頸鹿。The giraffe has a very long neck.","explanationEn":"The giraffe has a very long neck."},{"photo":3,"audioIndex":3,"hintLength":7,"prompt":"The _____ jumps out of the sea.","answerText":"dolphin","acceptedAnswers":[],"transcript":"The dolphin jumps out of the sea.","explanationZh":"dolphin：海豚。The dolphin jumps out of the sea.","explanationEn":"The dolphin jumps out of the sea."},{"photo":4,"audioIndex":4,"hintLength":8,"prompt":"The pink _____ stands on one leg.","answerText":"flamingo","acceptedAnswers":[],"transcript":"The pink flamingo stands on one leg.","explanationZh":"flamingo：紅鶴。The pink flamingo stands on one leg.","explanationEn":"The pink flamingo stands on one leg."},{"photo":5,"audioIndex":5,"hintLength":7,"prompt":"The _____ is a large animal with strong arms.","answerText":"gorilla","acceptedAnswers":[],"transcript":"The gorilla is a large animal with strong arms.","explanationZh":"gorilla：大猩猩。The gorilla is a large animal with strong arms.","explanationEn":"The gorilla is a large animal with strong arms."},{"photo":6,"audioIndex":6,"hintLength":5,"prompt":"The _____ has a horn on its nose.","answerText":"rhino","acceptedAnswers":["rhinoceros"],"transcript":"The rhino has a horn on its nose.","explanationZh":"rhino：犀牛。The rhino has a horn on its nose.","explanationEn":"The rhino has a horn on its nose."},{"photo":7,"audioIndex":7,"hintLength":10,"prompt":"The _____ has black and white fur and eats bamboo.","answerText":"giant panda","acceptedAnswers":[],"transcript":"The giant panda has black and white fur and eats bamboo.","explanationZh":"giant panda：大熊貓。The giant panda has black and white fur and eats bamboo.","explanationEn":"The giant panda has black and white fur and eats bamboo."},{"photo":8,"audioIndex":8,"hintLength":7,"prompt":"The _____ has a beautiful fan-shaped tail.","answerText":"peacock","acceptedAnswers":[],"transcript":"The peacock has a beautiful fan-shaped tail.","explanationZh":"peacock：孔雀。The peacock has a beautiful fan-shaped tail.","explanationEn":"The peacock has a beautiful fan-shaped tail."},{"photo":9,"audioIndex":9,"hintLength":5,"prompt":"The _____ has humps on its back.","answerText":"camel","acceptedAnswers":[],"transcript":"The camel has humps on its back.","explanationZh":"camel：駱駝。The camel has humps on its back.","explanationEn":"The camel has humps on its back."},{"photo":10,"audioIndex":10,"hintLength":10,"prompt":"The _____ taps on a tree with its beak.","answerText":"woodpecker","acceptedAnswers":[],"transcript":"The woodpecker taps on a tree with its beak.","explanationZh":"woodpecker：啄木鳥。The woodpecker taps on a tree with its beak.","explanationEn":"The woodpecker taps on a tree with its beak."},{"photo":11,"audioIndex":11,"hintLength":5,"prompt":"The fluffy _____ has long ears and a long neck.","answerText":"llama","acceptedAnswers":[],"transcript":"The fluffy llama has long ears and a long neck.","explanationZh":"llama：美洲駝。The fluffy llama has long ears and a long neck.","explanationEn":"The fluffy llama has long ears and a long neck."},{"photo":12,"audioIndex":12,"hintLength":5,"prompt":"The huge _____ lives in the sea.","answerText":"whale","acceptedAnswers":[],"transcript":"The huge whale lives in the sea.","explanationZh":"whale：鯨魚。The huge whale lives in the sea.","explanationEn":"The huge whale lives in the sea."}]'::jsonb,322,true),
 ('p3-bk3a-ch6-animal-listen','{"zh":"聽句子串字","en":"Listen & spell","descriptionZh":"聽英文句子，拼出所提及的動物。可重播及慢速播放。","descriptionEn":"Listen to the sentence and spell the animal. Replay or slow down the recording.","level":"P3","family":"vocabulary","kind":"animal-world","format":"listen","unit":"BK 3A · Ch.6","unitId":"animal-world","questionCount":10}'::jsonb,'[{"photo":0,"audioIndex":0,"hintLength":6,"prompt":"The _____ has a hard shell.","answerText":"turtle","acceptedAnswers":[],"transcript":"The turtle has a hard shell.","explanationZh":"turtle：烏龜。The turtle has a hard shell.","explanationEn":"The turtle has a hard shell."},{"photo":1,"audioIndex":1,"hintLength":5,"prompt":"The _____ has sharp teeth and a fin on its back.","answerText":"shark","acceptedAnswers":[],"transcript":"The shark has sharp teeth and a fin on its back.","explanationZh":"shark：鯊魚。The shark has sharp teeth and a fin on its back.","explanationEn":"The shark has sharp teeth and a fin on its back."},{"photo":2,"audioIndex":2,"hintLength":7,"prompt":"The _____ has a very long neck.","answerText":"giraffe","acceptedAnswers":[],"transcript":"The giraffe has a very long neck.","explanationZh":"giraffe：長頸鹿。The giraffe has a very long neck.","explanationEn":"The giraffe has a very long neck."},{"photo":3,"audioIndex":3,"hintLength":7,"prompt":"The _____ jumps out of the sea.","answerText":"dolphin","acceptedAnswers":[],"transcript":"The dolphin jumps out of the sea.","explanationZh":"dolphin：海豚。The dolphin jumps out of the sea.","explanationEn":"The dolphin jumps out of the sea."},{"photo":4,"audioIndex":4,"hintLength":8,"prompt":"The pink _____ stands on one leg.","answerText":"flamingo","acceptedAnswers":[],"transcript":"The pink flamingo stands on one leg.","explanationZh":"flamingo：紅鶴。The pink flamingo stands on one leg.","explanationEn":"The pink flamingo stands on one leg."},{"photo":5,"audioIndex":5,"hintLength":7,"prompt":"The _____ is a large animal with strong arms.","answerText":"gorilla","acceptedAnswers":[],"transcript":"The gorilla is a large animal with strong arms.","explanationZh":"gorilla：大猩猩。The gorilla is a large animal with strong arms.","explanationEn":"The gorilla is a large animal with strong arms."},{"photo":6,"audioIndex":6,"hintLength":5,"prompt":"The _____ has a horn on its nose.","answerText":"rhino","acceptedAnswers":["rhinoceros"],"transcript":"The rhino has a horn on its nose.","explanationZh":"rhino：犀牛。The rhino has a horn on its nose.","explanationEn":"The rhino has a horn on its nose."},{"photo":7,"audioIndex":7,"hintLength":10,"prompt":"The _____ has black and white fur and eats bamboo.","answerText":"giant panda","acceptedAnswers":[],"transcript":"The giant panda has black and white fur and eats bamboo.","explanationZh":"giant panda：大熊貓。The giant panda has black and white fur and eats bamboo.","explanationEn":"The giant panda has black and white fur and eats bamboo."},{"photo":8,"audioIndex":8,"hintLength":7,"prompt":"The _____ has a beautiful fan-shaped tail.","answerText":"peacock","acceptedAnswers":[],"transcript":"The peacock has a beautiful fan-shaped tail.","explanationZh":"peacock：孔雀。The peacock has a beautiful fan-shaped tail.","explanationEn":"The peacock has a beautiful fan-shaped tail."},{"photo":9,"audioIndex":9,"hintLength":5,"prompt":"The _____ has humps on its back.","answerText":"camel","acceptedAnswers":[],"transcript":"The camel has humps on its back.","explanationZh":"camel：駱駝。The camel has humps on its back.","explanationEn":"The camel has humps on its back."},{"photo":10,"audioIndex":10,"hintLength":10,"prompt":"The _____ taps on a tree with its beak.","answerText":"woodpecker","acceptedAnswers":[],"transcript":"The woodpecker taps on a tree with its beak.","explanationZh":"woodpecker：啄木鳥。The woodpecker taps on a tree with its beak.","explanationEn":"The woodpecker taps on a tree with its beak."},{"photo":11,"audioIndex":11,"hintLength":5,"prompt":"The fluffy _____ has long ears and a long neck.","answerText":"llama","acceptedAnswers":[],"transcript":"The fluffy llama has long ears and a long neck.","explanationZh":"llama：美洲駝。The fluffy llama has long ears and a long neck.","explanationEn":"The fluffy llama has long ears and a long neck."},{"photo":12,"audioIndex":12,"hintLength":5,"prompt":"The huge _____ lives in the sea.","answerText":"whale","acceptedAnswers":[],"transcript":"The huge whale lives in the sea.","explanationZh":"whale：鯨魚。The huge whale lives in the sea.","explanationEn":"The huge whale lives in the sea."}]'::jsonb,323,true)
 ON CONFLICT(id) DO UPDATE SET profile=excluded.profile,questions=excluded.questions,sort_order=excluded.sort_order,active=excluded.active;
+
+-- Check once a minute: Sunday 23:59 HKT settles immediately; other runs are a cheap catch-up check.
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+SELECT cron.schedule('spark-verb-weekly-settlement','* * * * *','SELECT public.spark_verb_settle();');
