@@ -33,15 +33,26 @@ $$;
 REVOKE ALL ON FUNCTION public.spark_study_levels(text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.spark_study_levels(text) TO service_role;
 
+CREATE OR REPLACE FUNCTION public.spark_study_week(p_at timestamptz) RETURNS date
+LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path='' AS $$
+ SELECT date_trunc('week',p_at AT TIME ZONE 'Asia/Hong_Kong')::date;
+$$;
+REVOKE ALL ON FUNCTION public.spark_study_week(timestamptz) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.spark_study_week(timestamptz) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.spark_study_summary(p_student text) RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$
  SELECT jsonb_build_object(
   'day',(now() AT TIME ZONE 'Asia/Hong_Kong')::date,
   'nextResetAt',(((now() AT TIME ZONE 'Asia/Hong_Kong')::date+1)::timestamp AT TIME ZONE 'Asia/Hong_Kong'),
   'allowedLevels',to_jsonb(public.spark_study_levels(p_student)),
+  'weekStart',public.spark_study_week(now()),
+  'nextWeekResetAt',((public.spark_study_week(now())+7)::timestamp AT TIME ZONE 'Asia/Hong_Kong'),
+  'exerciseWeeklyLimit',2,
   'dailyLimit',10,
   'dailyPoints',coalesce((SELECT sum(awarded_points) FROM public.spark_study_attempts WHERE student_id=p_student AND learning_day=(now() AT TIME ZONE 'Asia/Hong_Kong')::date),0),
   'exercises',coalesce((SELECT jsonb_agg(e.profile||jsonb_build_object(
     'id',e.id,'questionCount',coalesce((e.profile->>'questionCount')::integer,jsonb_array_length(e.questions)),
+    'weekPoints',least(2,coalesce((SELECT sum(awarded_points) FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=e.id AND learning_day BETWEEN public.spark_study_week(now()) AND (now() AT TIME ZONE 'Asia/Hong_Kong')::date),0)),
     'todayPoints',coalesce((SELECT sum(awarded_points) FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=e.id AND learning_day=(now() AT TIME ZONE 'Asia/Hong_Kong')::date),0),
     'todayBest', (SELECT max(correct*100/jsonb_array_length(questions)) FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=e.id AND learning_day=(now() AT TIME ZONE 'Asia/Hong_Kong')::date)
   ) ORDER BY e.sort_order) FROM public.spark_study_exercises e WHERE e.active AND (e.profile->>'level')=ANY(public.spark_study_levels(p_student))),'[]'::jsonb),
@@ -261,7 +272,7 @@ BEGIN
    END LOOP;
    target:=CASE WHEN correct_count=question_total THEN 2 WHEN correct_count*100>=60*question_total THEN 1 ELSE 0 END;
    SELECT coalesce(sum(awarded_points),0) INTO earned FROM public.spark_study_attempts WHERE student_id=p_student AND learning_day=today;
-   SELECT coalesce(sum(awarded_points),0) INTO previous FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=a.exercise_id AND learning_day=today;
+   SELECT coalesce(sum(awarded_points),0) INTO previous FROM public.spark_study_attempts WHERE student_id=p_student AND exercise_id=a.exercise_id AND learning_day BETWEEN public.spark_study_week(now()) AND today;
    award:=least(greatest(0,target-previous),greatest(0,10-earned));
    UPDATE public.spark_study_attempts SET answers=p_body->'answers',correct=correct_count,target_points=target,
     awarded_points=award,learning_day=today,submitted_at=now() WHERE id=a.id RETURNING * INTO a;

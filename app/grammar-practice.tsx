@@ -51,6 +51,7 @@ type ExerciseInfo = {
   descriptionEn: string;
   questionCount: number;
   todayPoints: number;
+  weekPoints?: number;
   todayBest: number | null;
 };
 export function GrammarUnit({
@@ -100,7 +101,8 @@ export function GrammarUnit({
             <p>{lang === "zh" ? e.descriptionZh : e.descriptionEn}</p>
             <div className="grammar-card-bottom">
               <span>
-                <Star size={15} /> {e.todayPoints}/2 {t("今日", "today")}
+                <Star size={15} /> {e.weekPoints ?? e.todayPoints}/2{" "}
+                {t("本週", "this week")}
                 {e.todayBest !== null ? ` · ${e.todayBest}%` : ""}
               </span>
               <button
@@ -266,8 +268,8 @@ export default function GrammarPractice({
             {result.awardedPoints < result.targetPoints && (
               <p>
                 {t(
-                  "本次已按今日進步差額及每日 10 分上限計分。",
-                  "Points reflect today's improvement and the shared daily cap of 10.",
+                  "本次已按本週進步差額及每日 10 分上限計分。",
+                  "Points reflect this week's improvement and the shared daily cap of 10.",
                 )}
               </p>
             )}
@@ -428,8 +430,8 @@ export default function GrammarPractice({
             </p>
             <p>
               {t(
-                "每組每日最多 2 分；重做只補進步差額。與其他自學練習共用每日 10 分上限。",
-                "Up to 2 per set daily; retries earn only improvement. All study shares the daily cap of 10.",
+                "每組每週最多 2 分；重做只補進步差額。與其他自學練習共用每日 10 分上限。",
+                "Up to 2 per set weekly; retries earn only improvement. All study shares the daily cap of 10.",
               )}
             </p>
             <button

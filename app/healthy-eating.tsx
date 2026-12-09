@@ -85,6 +85,7 @@ export function HealthyUnit({
     descriptionZh: string;
     descriptionEn: string;
     todayPoints: number;
+    weekPoints?: number;
   }[];
   lang: Lang;
   busy: boolean;
@@ -133,7 +134,7 @@ export function HealthyUnit({
               <div className="healthy-card-bottom">
                 <small>
                   {e.format === "catch" ? "60 SEC · 10 ROUNDS" : "10 QUESTIONS"}{" "}
-                  · +{e.todayPoints}/2
+                  · {t("本週", "This week")} {e.weekPoints ?? e.todayPoints}/2
                 </small>
                 <button
                   className="button primary"
@@ -963,8 +964,8 @@ export default function HealthyPractice({
       <p className="study-rules">
         <Star size={16} />
         {t(
-          "10 題全對 +2 分，答對 6–9 題 +1 分，少於 6 題 0 分。同一練習每日最多 2 分，只補進步差額；全園地每日最多 10 分。",
-          "All 10 correct: +2. Six to nine: +1. Fewer than six: 0. Each exercise earns up to 2 daily through improvement only; the whole garden shares a 10-point daily limit.",
+          "10 題全對 +2 分，答對 6–9 題 +1 分，少於 6 題 0 分。同一練習每週最多 2 分，只補進步差額；全園地每日最多 10 分。",
+          "All 10 correct: +2. Six to nine: +1. Fewer than six: 0. Each exercise earns up to 2 weekly through improvement only; the whole garden shares a 10-point daily limit.",
         )}
       </p>
     </section>

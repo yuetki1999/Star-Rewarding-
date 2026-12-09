@@ -99,8 +99,8 @@ export default function AnimalCatch({
   const rules = (
     <p className="cooking-rules">
       {t(
-        "每次從 13 個動物抽選 10 題。0–5 題正確：0 分 · 6–9 題：1 分 · 10 題全對：2 分。同一練習每日最多 2 分，全部自學練習共用每日 10 分上限。",
-        "Ten questions sampled from 13 animals. 0–5 correct: 0 points · 6–9: 1 point · all 10: 2 points. Each exercise earns up to 2 daily; all self-study shares the daily 10-point cap.",
+        "每次從 13 個動物抽選 10 題。0–5 題正確：0 分 · 6–9 題：1 分 · 10 題全對：2 分。同一練習每週最多 2 分，全部自學練習共用每日 10 分上限。",
+        "Ten questions sampled from 13 animals. 0–5 correct: 0 points · 6–9: 1 point · all 10: 2 points. Each exercise earns up to 2 weekly; all self-study shares the daily 10-point cap.",
       )}
     </p>
   );

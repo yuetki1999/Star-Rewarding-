@@ -50,6 +50,7 @@ type Exercise = {
   descriptionEn: string;
   questionCount: number;
   todayPoints: number;
+  weekPoints?: number;
   todayBest: number | null;
 };
 type Question = {
@@ -84,6 +85,9 @@ export type StudySummary = {
   allowedLevels?: string[];
   day: string;
   nextResetAt: string;
+  weekStart?: string;
+  nextWeekResetAt?: string;
+  exerciseWeeklyLimit?: number;
   dailyLimit: number;
   dailyPoints: number;
   exercises: Exercise[];
@@ -515,7 +519,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                           )}
                     </span>
                     <strong>
-                      <Star size={14} /> {e.todayPoints}/2
+                      <Star size={14} /> {t("本週", "This week")}{" "}
+                      {e.weekPoints ?? e.todayPoints}/2
                     </strong>
                   </div>
                   <button
@@ -623,8 +628,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
               </p>
               <p>
                 {t(
-                  "同一練習每日最多 2 分；重做只補進步差額。全園地每日最多 10 分，達上限仍可練習。",
-                  "Each exercise can earn up to 2 points a day. Retries earn only the improvement difference. The whole garden is capped at 10 points daily; practice stays open.",
+                  "同一練習每週最多 2 分；重做只補進步差額。全園地每日最多 10 分，達上限仍可練習。每週按香港時間星期一 00:00 重設；建議嘗試不同練習。",
+                  "Each exercise can earn up to 2 points a week. Retries earn only the improvement difference. The whole garden is capped at 10 points daily; practice stays open. Weekly rewards reset Monday at 00:00 Hong Kong time. Try different exercises.",
                 )}
               </p>
             </div>
@@ -888,8 +893,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 )
               : result.awardedPoints < result.targetPoints
                 ? t(
-                    "本次已按今日進步差額及每日剩餘額度計分，重做不會重複加分。",
-                    "Points reflect today's improvement difference and remaining daily allowance. Retrying does not earn the same points again.",
+                    "本次已按本週進步差額及每日剩餘額度計分，重做不會重複加分。",
+                    "Points reflect this week's improvement difference and remaining daily allowance. Retrying does not earn the same points again.",
                   )
                 : t(
                     "積分已存入帳戶，亦可在「積分紀錄」查看。",

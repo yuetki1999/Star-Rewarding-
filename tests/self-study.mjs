@@ -202,7 +202,7 @@ try {
   a = (await start(exercises[0].id)).studyAttempt;
   const prior = r.data.selfStudy.exercises.find(
     (e) => e.id === exercises[0].id,
-  ).todayPoints;
+  ).weekPoints;
   const remaining = 10 - r.data.selfStudy.dailyPoints;
   r = await submit(a);
   check(

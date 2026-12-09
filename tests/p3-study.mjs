@@ -66,7 +66,7 @@ async function attempt(exercise, count = 5, wrongTime = false) {
     Math.max(
       0,
       (count === 5 && !wrongTime ? 2 : count >= 3 && !wrongTime ? 1 : 0) -
-        start.selfStudy.exercises.find((e) => e.id === exercise.id).todayPoints,
+        start.selfStudy.exercises.find((e) => e.id === exercise.id).weekPoints,
     ),
     10 - start.selfStudy.dailyPoints,
   );
@@ -86,8 +86,12 @@ async function attempt(exercise, count = 5, wrongTime = false) {
 }
 try {
   check(
-    state.selfStudy.exercises.filter((e) => e.level === "P3" && (!e.family || e.family === "tense")).length === 3 &&
-      state.selfStudy.exercises.filter((e) => e.level === "P5" && (!e.family || e.family === "tense")).length === 6,
+    state.selfStudy.exercises.filter(
+      (e) => e.level === "P3" && (!e.family || e.family === "tense"),
+    ).length === 3 &&
+      state.selfStudy.exercises.filter(
+        (e) => e.level === "P5" && (!e.family || e.family === "tense"),
+      ).length === 6,
     "Catalogue separates three P3 tense sets from the six existing P5 tense sets",
   );
   let r = await attempt(p3[0], 2);
