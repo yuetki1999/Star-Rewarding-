@@ -3,6 +3,7 @@ import { Check, LockKeyhole, Shirt, Star, ShoppingBag } from "lucide-react";
 import SchoolAvatar, { type AvatarProfile } from "./school-avatar";
 import AvatarHairShop, { type Hairstyle } from "./avatar-hair-shop";
 import { DEMON_SLAYER_IDS } from "./anime-avatar-parts";
+import { WishButton } from "./learning-context";
 export type Outfit = {
   id: string;
   zh: string;
@@ -106,42 +107,46 @@ export default function AvatarWardrobe({
     purchase.kind === "hair" ||
     outfits.find((o) => o.id === purchase.id)?.availableToBuy !== false;
   const paidCard = (o: Outfit) => (
-    <button
-      disabled={busy || (!isOwned(o) && o.availableToBuy === false)}
-      key={o.id}
-      className={"outfit-card " + (outfit === o.id ? "selected" : "")}
-      aria-pressed={outfit === o.id}
-      onClick={() => select(o)}
-    >
-      {o.sale_month === 12 && (
-        <span className="christmas-badge">
-          ✦ {t("12 月限定", "December exclusive")}
-        </span>
-      )}
-      <SchoolAvatar
-        profile={{ ...avatarDraft, avatar_outfit: o.id }}
-        label={t(o.zh, o.en)}
-      />
-      <strong>{t(o.zh, o.en)}</strong>
-      <span>
-        {isOwned(o) ? (
-          <>
-            <Check size={14} />
-            {t("已擁有 · 全年換穿", "Owned · Wear all year")}
-          </>
-        ) : o.availableToBuy === false ? (
-          <>
-            <LockKeyhole size={13} />
-            {t("12 月開放購買", "Available in December")}
-          </>
-        ) : (
-          <>
-            <ShoppingBag size={13} />
-            {o.cost} {t("分 · 購買", "points · Buy")}
-          </>
+    <div key={o.id} className="wish-outfit">
+      <button
+        disabled={busy || (!isOwned(o) && o.availableToBuy === false)}
+        className={"outfit-card " + (outfit === o.id ? "selected" : "")}
+        aria-pressed={outfit === o.id}
+        onClick={() => select(o)}
+      >
+        {o.sale_month === 12 && (
+          <span className="christmas-badge">
+            ✦ {t("12 月限定", "December exclusive")}
+          </span>
         )}
-      </span>
-    </button>
+        <SchoolAvatar
+          profile={{ ...avatarDraft, avatar_outfit: o.id }}
+          label={t(o.zh, o.en)}
+        />
+        <strong>{t(o.zh, o.en)}</strong>
+        <span>
+          {isOwned(o) ? (
+            <>
+              <Check size={14} />
+              {t("已擁有 · 全年換穿", "Owned · Wear all year")}
+            </>
+          ) : o.availableToBuy === false ? (
+            <>
+              <LockKeyhole size={13} />
+              {t("12 月開放購買", "Available in December")}
+            </>
+          ) : (
+            <>
+              <ShoppingBag size={13} />
+              {o.cost} {t("分 · 購買", "points · Buy")}
+            </>
+          )}
+        </span>
+      </button>
+      {!isOwned(o) && (
+        <WishButton kind="outfit" id={o.id} label={t(o.zh, o.en)} />
+      )}
+    </div>
   );
   return (
     <section className="avatar-wardrobe">

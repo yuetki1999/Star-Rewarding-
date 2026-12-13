@@ -117,6 +117,7 @@ export type AnalyticsReport = {
 };
 
 export const skillNames: Record<string, [string, string]> = {
+  daily: ["今日學習任務", "Daily missions"],
   verbs: ["動詞形式", "Verb forms"],
   "time-indicators": ["時間提示詞", "Time indicators"],
   match: ["圖片／詞彙配對", "Picture / word matching"],
@@ -137,6 +138,7 @@ export const skillNames: Record<string, [string, string]> = {
   speak: ["完成朗讀關卡", "Completed speaking gates"],
 };
 export const unitNames: Record<string, [string, string]> = {
+  daily: ["今日學習任務", "Daily missions"],
   tenses: ["時態及時間提示詞", "Tenses & time clues"],
   "animal-world": ["Ch.6 動物世界", "Ch.6 Animal World"],
   "school-events": ["校園活動", "School Events"],

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { readDraft, useSaveDraft } from "./study-draft";
 import {
   ArrowLeft,
   ArrowRight,
@@ -397,15 +398,20 @@ export default function VocabularyPractice({
   onBack: () => void;
 }) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
-  const [attempt, setAttempt] = useState(initialAttempt),
-    [answers, setAnswers] = useState(() =>
+  const [draft] = useState(() =>
+    readDraft(
+      initialAttempt.id,
       initialAttempt.questions.map(() => ""),
     ),
-    [index, setIndex] = useState(0),
+  );
+  const [attempt, setAttempt] = useState(initialAttempt),
+    [answers, setAnswers] = useState(draft.answers),
+    [index, setIndex] = useState(draft.index),
     [selected, setSelected] = useState(""),
     [result, setResult] = useState<VocabularyResult | null>(null),
     [loading, setLoading] = useState(false),
     [notice, setNotice] = useState("");
+  useSaveDraft(attempt.id, index, answers, !!result);
   const pending = useRef(false),
     submission = useRef<Record<string, unknown> | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);

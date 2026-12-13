@@ -9,6 +9,14 @@ import Classmates, { type Classmate } from "./classmates";
 import MessageBox, { type MessageSummary } from "./message-box";
 import TeacherAnalytics from "./teacher-analytics";
 import {
+  LearningContext,
+  WishButton,
+  type LearningHome,
+} from "./learning-context";
+import { StudentHome, WishlistPage } from "./student-home";
+import { lazy, Suspense } from "react";
+import { Ellipsis, X as CloseMenu } from "lucide-react";
+import {
   Award,
   BarChart3,
   BookOpen,
@@ -61,6 +69,7 @@ import {
   gifts as giftCatalog,
 } from "../lib/catalog";
 import type { Hairstyle } from "./avatar-hair-shop";
+const MyMistakes = lazy(() => import("./my-mistakes"));
 type Student = AvatarProfile & {
   id: string;
   zh: string;
@@ -93,6 +102,7 @@ type Booking = {
 };
 type GiftType = (typeof giftCatalog)[number];
 type Data = {
+  learningHome?: LearningHome | null;
   user: (typeof identities)[number] | null;
   students: Student[];
   classes: string[];
@@ -383,6 +393,13 @@ export default function Spark() {
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [view, setView] = useState("overview");
+  const moreMenu = useRef<HTMLDialogElement>(null);
+  const [initialExercise, setInitialExercise] = useState<string>();
+  const navigate = (to: string) => {
+    setInitialExercise(undefined);
+    setView(to);
+    window.scrollTo(0, 0);
+  };
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(
       null,
     ),
@@ -596,6 +613,13 @@ export default function Spark() {
         ]
       : [
           { id: "study", zh: "自學園地", en: "Self-study garden", I: Flower2 },
+          {
+            id: "mistakes",
+            zh: "個人錯題簿",
+            en: "My Mistakes",
+            I: NotebookPen,
+          },
+          { id: "wishlist", zh: "願望清單", en: "Wishlist", I: Heart },
           { id: "avatar", zh: "我的 Avatar", en: "My avatar", I: Shirt },
           { id: "classmates", zh: "我的同學", en: "My classmates", I: Users },
         ]),
@@ -609,6 +633,33 @@ export default function Spark() {
     { id: "bookings", zh: "領取預約", en: "Pickup bookings", I: CalendarDays },
     { id: "history", zh: "積分紀錄", en: "Points history", I: History },
   ];
+  const primaryNav = teacher
+    ? ["overview", "students", "scan", "analytics"]
+    : ["overview", "myqr", "study", "mistakes"];
+  const compactLabels: Record<string, string> = {
+    overview: t("首頁", "Home"),
+    students: t("名單", "Students"),
+    scan: t("掃碼", "Scan"),
+    analytics: t("分析", "Analysis"),
+    myqr: t("我的碼", "My QR"),
+    study: t("自學", "Study"),
+    mistakes: t("錯題簿", "Mistakes"),
+  };
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Hong_Kong",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(data.serverTime ?? Date.now())),
+  );
+  const greeting =
+    hour < 5
+      ? t("你好，", "Hello, ")
+      : hour < 12
+        ? t("早晨，", "Good morning, ")
+        : hour < 18
+          ? t("午安，", "Good afternoon, ")
+          : t("晚上好，", "Good evening, ");
   const filtered = data.ledger.filter(
     (e) =>
       (filterStudent === "all" || e.student_id === filterStudent) &&
@@ -663,8 +714,10 @@ export default function Spark() {
               en:
                 (
                   {
-                    "verb-match-completion": "5Blue Verb Match · Completion reward",
-                    "verb-match-prize": "5Blue Verb Match · Weekly championship prize",
+                    "verb-match-completion":
+                      "5Blue Verb Match · Completion reward",
+                    "verb-match-prize":
+                      "5Blue Verb Match · Weekly championship prize",
                     "p5-bk5a-grammar-quantifiers": "BK 5A · Quantifiers",
                     "p5-bk5a-ch6-should-choice":
                       "Ch.6 Healthy Eating · Choose should / shouldn’t",
@@ -914,7 +967,31 @@ export default function Spark() {
     );
   }
   return (
-    <>
+    <LearningContext.Provider
+      value={
+        !teacher && me && data.selfStudy && data.learningHome
+          ? {
+              home: data.learningHome,
+              summary: data.selfStudy,
+              t,
+              lang,
+              action,
+              busy,
+              navigate,
+              refresh,
+              balance: me.balance,
+              gifts: data.gifts,
+              outfits: data.outfits,
+              unread: data.messageBox?.unreadCount ?? 0,
+              launch: (id) => {
+                setInitialExercise(id);
+                setView("study");
+                window.scrollTo(0, 0);
+              },
+            }
+          : null
+      }
+    >
       <div className="app-shell">
         <aside className="sidebar">
           <button className="brand" onClick={() => setView("overview")}>
@@ -932,11 +1009,21 @@ export default function Spark() {
             {nav.map((n) => (
               <button
                 key={n.id}
-                className={"nav-item " + (view === n.id ? "active" : "")}
-                onClick={() => setView(n.id)}
+                className={
+                  "nav-item " +
+                  (primaryNav.includes(n.id) ? "" : "nav-extra ") +
+                  (view === n.id ? "active" : "")
+                }
+                onClick={() => navigate(n.id)}
               >
                 <n.I size={20} />
-                <span>{t(n.zh, n.en)}</span>
+                <span className="nav-wide">{t(n.zh, n.en)}</span>
+                <span className="nav-short">{compactLabels[n.id]}</span>
+                {n.id === "mistakes" && !!data.selfStudy?.mistakes?.due && (
+                  <span className="nav-count">
+                    {data.selfStudy.mistakes.due}
+                  </span>
+                )}
                 {n.id === "bookings" && pending > 0 && (
                   <span className="nav-count">{pending}</span>
                 )}
@@ -951,6 +1038,19 @@ export default function Spark() {
                   )}
               </button>
             ))}
+            <button
+              className={
+                "nav-item nav-more " +
+                (!primaryNav.includes(view) ? "active" : "")
+              }
+              onClick={() => moreMenu.current?.showModal()}
+            >
+              <Ellipsis />
+              <span>{t("更多", "More")}</span>
+              {!!data.messageBox?.unreadCount && (
+                <span className="nav-count">{data.messageBox.unreadCount}</span>
+              )}
+            </button>
           </nav>
           <div className="sidebar-bottom">
             <div className="little-note">
@@ -1128,64 +1228,78 @@ export default function Spark() {
                       {teacher ? "TEACHER WORKSPACE" : "MY GROWTH JOURNEY"}
                     </span>
                     <h1>
-                      {view === "overview"
-                        ? t("你好，", "Hello, ") +
-                          name(data.user) +
-                          (lang === "zh" ? "。" : "!")
-                        : name(nav.find((n) => n.id === view) ?? nav[0])}
-                      {view === "overview" && (
+                      {view === "overview" && !teacher
+                        ? greeting + data.user.en.split(" ")[0] + "! 👋"
+                        : view === "overview"
+                          ? t("你好，", "Hello, ") +
+                            name(data.user) +
+                            (lang === "zh" ? "。" : "!")
+                          : name(nav.find((n) => n.id === view) ?? nav[0])}
+                      {view === "overview" && teacher && (
                         <span className="greeting-star">✦</span>
                       )}
                     </h1>
                     <p>
-                      {view === "overview"
-                        ? t(
-                            "一點鼓勵，點亮學生的無限可能。",
-                            "A little encouragement opens up a world of possibilities.",
-                          )
-                        : view === "analytics"
+                      {view === "overview" && !teacher
+                        ? null
+                        : view === "mistakes"
                           ? t(
-                              "從答對率、錯題及進步紀錄，找到下一步教學重點。",
-                              "Use accuracy, missed questions and progress to plan the next teaching step.",
+                              "看懂上次的錯誤，在不同日子試着自己答對。",
+                              "Learn from each mistake and try again on different days.",
                             )
-                          : view === "study"
+                          : view === "wishlist"
                             ? t(
-                                "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
-                                "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
+                                "選一個心願，看看離目標還有多遠。",
+                                "Pick a favourite and follow your progress.",
                               )
-                            : view === "messages"
+                            : view === "overview"
                               ? t(
-                                  teacher
-                                    ? "閱讀學生的心聲，回覆每一份分享。"
-                                    : "問問題、分享心情，給劉老師留一句話。",
-                                  teacher
-                                    ? "Read your students' messages and reply to their stories."
-                                    : "Ask a question or share a little moment with Miss Lau.",
+                                  "一點鼓勵，點亮學生的無限可能。",
+                                  "A little encouragement opens up a world of possibilities.",
                                 )
-                              : view === "classmates"
+                              : view === "analytics"
                                 ? t(
-                                    "看看同班同學的最新造型，一起閃閃發光。",
-                                    "See your classmates' latest looks and shine together.",
+                                    "從答對率、錯題及進步紀錄，找到下一步教學重點。",
+                                    "Use accuracy, missed questions and progress to plan the next teaching step.",
                                   )
-                                : view === "gifts"
+                                : view === "study"
                                   ? t(
-                                      "把努力累積的積分，換成喜歡的小禮物。",
-                                      "Turn hard-earned points into something you love.",
+                                      "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
+                                      "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
                                     )
-                                  : view === "scan"
+                                  : view === "messages"
                                     ? t(
-                                        "掃描學生個人 QR code，即可記錄加分或減分。",
-                                        "Scan a personal student QR code to adjust points.",
+                                        teacher
+                                          ? "閱讀學生的心聲，回覆每一份分享。"
+                                          : "問問題、分享心情，給劉老師留一句話。",
+                                        teacher
+                                          ? "Read your students' messages and reply to their stories."
+                                          : "Ask a question or share a little moment with Miss Lau.",
                                       )
-                                    : view === "bookings"
+                                    : view === "classmates"
                                       ? t(
-                                          "每份期待，準時到來。所有時間均為香港時間。",
-                                          "Good things are on their way. All times are Hong Kong time.",
+                                          "看看同班同學的最新造型，一起閃閃發光。",
+                                          "See your classmates' latest looks and shine together.",
                                         )
-                                      : t(
-                                          "每一份付出，都是成長的足跡。",
-                                          "Every effort leaves a little mark of growth.",
-                                        )}
+                                      : view === "gifts"
+                                        ? t(
+                                            "把努力累積的積分，換成喜歡的小禮物。",
+                                            "Turn hard-earned points into something you love.",
+                                          )
+                                        : view === "scan"
+                                          ? t(
+                                              "掃描學生個人 QR code，即可記錄加分或減分。",
+                                              "Scan a personal student QR code to adjust points.",
+                                            )
+                                          : view === "bookings"
+                                            ? t(
+                                                "每份期待，準時到來。所有時間均為香港時間。",
+                                                "Good things are on their way. All times are Hong Kong time.",
+                                              )
+                                            : t(
+                                                "每一份付出，都是成長的足跡。",
+                                                "Every effort leaves a little mark of growth.",
+                                              )}
                     </p>
                   </div>
                   <div className="heading-actions">
@@ -1220,6 +1334,9 @@ export default function Spark() {
                 </div>
                 {view === "overview" && (
                   <>
+                    {!teacher && me && data.learningHome && data.selfStudy && (
+                      <StudentHome key={me.id} />
+                    )}
                     {!teacher && me && (
                       <section className="panel my-avatar-summary">
                         <SchoolAvatar
@@ -1245,61 +1362,63 @@ export default function Spark() {
                         </div>
                       </section>
                     )}
-                    <section className="hero-banner">
-                      <div>
-                        <span className="hero-tag">
-                          <Sparkles size={15} />
-                          {t(
-                            "每一天，進步一點點",
-                            "A LITTLE BETTER, EVERY DAY",
-                          )}
-                        </span>
-                        <h2>
-                          {teacher
-                            ? t(
-                                "今天，也讓努力被看見。",
-                                "Make their effort shine.",
-                              )
-                            : t(
-                                "小小努力，成就閃亮的你。",
-                                "Small steps. A brighter you.",
-                              )}
-                        </h2>
-                        <p>
-                          {teacher
-                            ? t(
-                                "學科、行為、活動 — 每一份進步都值得鼓勵。",
-                                "Learning, kindness and activities — every step deserves recognition.",
-                              )
-                            : t(
-                                "參與課堂、幫助同學、勇於嘗試，每一點都算數。",
-                                "Joining in, helping others, trying something new — it all counts.",
-                              )}
-                        </p>
-                        <button
-                          className="button hero-button"
-                          onClick={() =>
-                            setView(teacher ? "students" : "gifts")
-                          }
-                        >
-                          {teacher ? <Users size={17} /> : <Gift size={17} />}{" "}
-                          {teacher
-                            ? t("查看學生", "Meet your students")
-                            : t("探索禮物商店", "Explore the gift shop")}
-                        </button>
-                      </div>
-                      <div className="hero-art" aria-hidden="true">
-                        <div className="hero-circle" />
-                        <Star className="hero-spark one" />
-                        <Sparkles className="hero-spark two" />
-                        <SparkMascot />
-                        <span className="art-label">
-                          <TrendingUp size={18} />
-                          {t("成長，正在發生", "Growing, every day")}
-                        </span>
-                        <span className="tiny-star">✧</span>
-                      </div>
-                    </section>
+                    {teacher && (
+                      <section className="hero-banner">
+                        <div>
+                          <span className="hero-tag">
+                            <Sparkles size={15} />
+                            {t(
+                              "每一天，進步一點點",
+                              "A LITTLE BETTER, EVERY DAY",
+                            )}
+                          </span>
+                          <h2>
+                            {teacher
+                              ? t(
+                                  "今天，也讓努力被看見。",
+                                  "Make their effort shine.",
+                                )
+                              : t(
+                                  "小小努力，成就閃亮的你。",
+                                  "Small steps. A brighter you.",
+                                )}
+                          </h2>
+                          <p>
+                            {teacher
+                              ? t(
+                                  "學科、行為、活動 — 每一份進步都值得鼓勵。",
+                                  "Learning, kindness and activities — every step deserves recognition.",
+                                )
+                              : t(
+                                  "參與課堂、幫助同學、勇於嘗試，每一點都算數。",
+                                  "Joining in, helping others, trying something new — it all counts.",
+                                )}
+                          </p>
+                          <button
+                            className="button hero-button"
+                            onClick={() =>
+                              setView(teacher ? "students" : "gifts")
+                            }
+                          >
+                            {teacher ? <Users size={17} /> : <Gift size={17} />}{" "}
+                            {teacher
+                              ? t("查看學生", "Meet your students")
+                              : t("探索禮物商店", "Explore the gift shop")}
+                          </button>
+                        </div>
+                        <div className="hero-art" aria-hidden="true">
+                          <div className="hero-circle" />
+                          <Star className="hero-spark one" />
+                          <Sparkles className="hero-spark two" />
+                          <SparkMascot />
+                          <span className="art-label">
+                            <TrendingUp size={18} />
+                            {t("成長，正在發生", "Growing, every day")}
+                          </span>
+                          <span className="tiny-star">✧</span>
+                        </div>
+                      </section>
+                    )}
                     <div className="stats-grid">
                       <article className="stat">
                         <span className="stat-icon mint">
@@ -1763,9 +1882,21 @@ export default function Spark() {
                     onExpired={refresh}
                   />
                 )}
+                {view === "mistakes" && me && !teacher && data.learningHome && (
+                  <Suspense
+                    fallback={<p>{t("正在整理錯題…", "Loading your book…")}</p>}
+                  >
+                    <MyMistakes key={me.id} />
+                  </Suspense>
+                )}
+                {view === "wishlist" && me && !teacher && data.learningHome && (
+                  <WishlistPage />
+                )}
                 {view === "study" && me && !teacher && data.selfStudy && (
                   <SelfStudy
                     key={me.id}
+                    initialExercise={initialExercise}
+                    onLaunched={() => setInitialExercise(undefined)}
                     summary={data.selfStudy}
                     lang={lang}
                     busy={busy}
@@ -1863,6 +1994,9 @@ export default function Spark() {
                       {activeGifts.map((g) => (
                         <article className="gift-card panel" key={g.id}>
                           <GiftArt g={g} />
+                          {!teacher && (
+                            <WishButton kind="gift" id={g.id} label={name(g)} />
+                          )}
                           <div className="gift-body">
                             <div className="gift-meta">
                               <span>{t("成長獎勵", "GROWTH REWARD")}</span>
@@ -2136,6 +2270,41 @@ export default function Spark() {
               </>
             )}
           </main>
+          <dialog
+            className="learn-modal more-menu"
+            ref={moreMenu}
+            aria-label={t("更多功能", "More tools")}
+          >
+            <div className="learn-line">
+              <h2>{t("更多功能", "More tools")}</h2>
+              <button
+                className="learn-close"
+                aria-label={t("關閉", "Close")}
+                onClick={() => moreMenu.current?.close()}
+              >
+                <CloseMenu />
+              </button>
+            </div>
+            {nav
+              .filter((n) => !primaryNav.includes(n.id))
+              .map((n) => (
+                <button
+                  className="mission-row"
+                  key={n.id}
+                  onClick={() => {
+                    moreMenu.current?.close();
+                    navigate(n.id);
+                  }}
+                >
+                  <n.I size={20} />
+                  <span>{t(n.zh, n.en)}</span>
+                  {n.id === "messages" && !!data.messageBox?.unreadCount && (
+                    <b>{data.messageBox.unreadCount}</b>
+                  )}
+                  {n.id === "bookings" && pending > 0 && <b>{pending}</b>}
+                </button>
+              ))}
+          </dialog>
         </div>
       </div>
       {toast && (
@@ -2603,7 +2772,7 @@ export default function Spark() {
           </button>
         </Modal>
       )}
-    </>
+    </LearningContext.Provider>
   );
 }
 function Scanner({

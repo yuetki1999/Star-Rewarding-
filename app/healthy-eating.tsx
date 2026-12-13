@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readDraft, useSaveDraft } from "./study-draft";
 import {
   ArrowLeft,
   ArrowRight,
@@ -657,16 +658,28 @@ export default function HealthyPractice({
 }) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en),
     attempt = initialAttempt;
-  const [state, setState] = useState(attempt.healthyState),
-    [index, setIndex] = useState(
-      Math.min(9, attempt.healthyState.spoken.length),
-    ),
-    [answers, setAnswers] = useState(
+  const [draft] = useState(() =>
+    readDraft(
+      attempt.id,
       attempt.questions.map(() => ({ text: "" })),
     ),
+  );
+  const [state, setState] = useState(attempt.healthyState),
+    [index, setIndex] = useState(
+      attempt.format === "speak"
+        ? Math.min(9, attempt.healthyState.spoken.length)
+        : draft.index,
+    ),
+    [answers, setAnswers] = useState(draft.answers),
     [result, setResult] = useState<VocabularyResult | null>(null),
     [submitting, setSubmitting] = useState(false),
     [notice, setNotice] = useState("");
+  useSaveDraft(
+    ["catch", "speak"].includes(attempt.format) ? undefined : attempt.id,
+    index,
+    answers,
+    !!result,
+  );
   const pending = useRef(false),
     submitted = useRef<Record<string, unknown> | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);

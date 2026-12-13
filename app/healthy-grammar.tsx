@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readDraft, useSaveDraft } from "./study-draft";
 import {
   ArrowLeft,
   ArrowRight,
@@ -306,14 +307,19 @@ export default function ShouldPractice({
   onRetry: (id: string) => void;
 }) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
-  const [answers, setAnswers] = useState<string[]>(() =>
+  const [draft] = useState(() =>
+    readDraft(
+      a.id,
       a.questions.map(() => ""),
     ),
-    [index, setIndex] = useState(0),
+  );
+  const [answers, setAnswers] = useState(draft.answers),
+    [index, setIndex] = useState(draft.index),
     [result, setResult] = useState<ShouldResult | null>(null),
     [notice, setNotice] = useState(""),
     [submitting, setSubmitting] = useState(false),
     [voiceBusy, setVoiceBusy] = useState(false);
+  useSaveDraft(a.id, index, answers, !!result);
   const pending = useRef(false),
     submission = useRef<Record<string, unknown> | null>(null),
     heading = useRef<HTMLHeadingElement>(null);

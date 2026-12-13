@@ -334,6 +334,19 @@ export default function VerbMatch({
     setSelected({});
     const entry = verbs.find((v) => v[0] === next.left!.word);
     if (!entry || entry[run.mode === "past" ? 1 : 2] !== next.right.word) {
+      // Keep the timed game responsive. The server checks both tiles against this round.
+      if (entry)
+        void apiFetch({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "verb_miss",
+            runId: run.id,
+            round: run.round,
+            leftId: next.left.id,
+            rightId: next.right.id,
+          }),
+        }).catch(() => undefined);
       setWrong([next.left.id, next.right.id]);
       setFeedback(
         t("再試一次，你可以的！", "Try another pair. You've got this!"),

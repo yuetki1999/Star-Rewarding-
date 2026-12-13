@@ -1,4 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Mission } from "./learning-context";
+import { DailyPanel } from "./daily-learning";
+import { readDraft, useSaveDraft } from "./study-draft";
 import {
   ArrowLeft,
   ArrowRight,
@@ -38,6 +41,7 @@ import VocabularyPractice, {
 } from "./vocabulary-practice";
 
 type Exercise = {
+  daily?: Mission;
   id: string;
   zh: string;
   en: string;
@@ -82,6 +86,14 @@ type Result = Attempt & {
   submittedAt: string;
 };
 export type StudySummary = {
+  mistakes?: {
+    due: number;
+    new: number;
+    active: number;
+    graduated: number;
+    revision: number;
+  };
+  resumeId?: string | null;
   verbMatch?: VerbSummary | null;
   allowedLevels?: string[];
   day: string;
@@ -108,13 +120,22 @@ export type StudyResponse = {
   studySpeech?: { correct: boolean; heard: string };
 };
 type Props = {
+  initialExercise?: string;
+  onLaunched?: () => void;
   summary: StudySummary;
   lang: "zh" | "en";
   busy: boolean;
   action: (body: Record<string, unknown>) => Promise<StudyResponse | null>;
 };
 
-export default function SelfStudy({ summary, lang, busy, action }: Props) {
+export default function SelfStudy({
+  summary,
+  lang,
+  busy,
+  action,
+  initialExercise,
+  onLaunched,
+}: Props) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const [vocabulary, setVocabulary] = useState<VocabularyAttempt | null>(null);
   const [healthy, setHealthy] = useState<HealthyAttempt | null>(null);
@@ -127,6 +148,7 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const [answers, setAnswers] = useState<Choice[]>([]);
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
+  useSaveDraft(attempt?.id ?? result?.id, index, answers, !!result);
   const [level, setLevel] = useState("P3");
   const [notice, setNotice] = useState("");
   const [verbMatch, setVerbMatch] = useState(false);
@@ -144,14 +166,64 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
   const levels = [...new Set(summary.exercises.map((e) => e.level))].sort();
   const selectedLevel = levels.includes(level) ? level : levels[0];
   const activeLevel = attempt?.level ?? result?.level ?? selectedLevel;
-  const visibleExercises = summary.exercises.filter(
+  const [mode, setMode] = useState<"chapter" | "skill">("chapter");
+  const [category, setCategory] = useState("");
+  const catalogue = summary.exercises.filter(
     (e) =>
+      !e.daily &&
       e.level === selectedLevel &&
       (!["school-events", "ordinal-numbers", "prepositions"].includes(
         e.unitId ?? "",
       ) ||
         e.level === "P3"),
   );
+  const chapters: Record<string, string> = {
+    tenses: t("時態", "Tenses"),
+    "animal-world": t("第 6 課 · 動物世界", "Ch.6 · Animals"),
+    "ordinal-numbers": t("序數和日曆", "Dates"),
+    "school-events": t("校園活動", "School events"),
+    prepositions: t("介詞", "Prepositions"),
+    "bk5a-ch5": t("第 5 課 · 烹飪", "Ch.5 · Cooking"),
+    "healthy-eating": t("第 6 課 · 健康飲食", "Ch.6 · Healthy eating"),
+  };
+  const skills: Record<string, string> = {
+    grammar: t("文法", "Grammar"),
+    vocabulary: t("詞彙", "Vocabulary"),
+    listening: t("聆聽", "Listening"),
+    spelling: t("拼寫", "Spelling"),
+    speaking: t("朗讀", "Speaking"),
+    games: t("遊戲", "Games"),
+  };
+  const matches = (e: Exercise, k: string) => {
+    if (mode === "chapter")
+      return (
+        (e.unitId === "healthy-grammar"
+          ? "healthy-eating"
+          : (e.unitId ?? (e.family ? "bk5a-ch5" : "tenses"))) === k
+      );
+    if (k === "grammar") return !e.family || e.family === "grammar";
+    if (k === "vocabulary") return e.family === "vocabulary";
+    if (k === "listening") return e.format?.startsWith("listen");
+    if (k === "spelling")
+      return ["spell", "calendar-spell", "listen"].includes(e.format ?? "");
+    return e.format === (k === "speaking" ? "speak" : "catch");
+  };
+  const groups = Object.entries(mode === "chapter" ? chapters : skills).filter(
+    ([k]) => catalogue.some((e) => matches(e, k)),
+  );
+  const group = groups.some(([k]) => k === category)
+    ? category
+    : groups[0]?.[0];
+  const visibleExercises = catalogue.filter((e) => matches(e, group));
+  useEffect(() => {
+    if (
+      initialExercise &&
+      summary.exercises.some((e) => !e.daily && e.id === initialExercise)
+    ) {
+      onLaunched?.();
+      void start(initialExercise);
+    }
+  }, [initialExercise]);
   const current = attempt?.questions[index];
   const answered = answers.filter(
     (a) => a.option !== null && a.indicator !== null,
@@ -216,13 +288,12 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
           return;
         }
         setAttempt(a as Attempt);
-        setAnswers(
-          (a as Attempt).questions.map(() => ({
-            option: null,
-            indicator: null,
-          })),
+        const draft = readDraft<Choice>(
+          a.id,
+          a.questions.map(() => ({ option: null, indicator: null })),
         );
-        setIndex(0);
+        setAnswers(draft.answers);
+        setIndex(draft.index);
         setResult(null);
         submission.current = null;
         focusHeading();
@@ -513,6 +584,10 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                     )}
             </p>
           </div>
+          <DailyPanel
+            level={selectedLevel}
+            onExercise={(id) => void start(id)}
+          />
           {levels.length > 0 && (
             <div className="study-intro">
               <div>
@@ -521,12 +596,8 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
                 </h3>
                 <p>
                   {t(
-                    selectedLevel === "P3"
-                      ? `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、動物、校園活動、日曆及介詞`
-                      : `${selectedLevel} · ${visibleExercises.length} 組練習 · 時態、詞彙及文法，逐步進階`,
-                    selectedLevel === "P3"
-                      ? `${selectedLevel} · ${visibleExercises.length} exercises · Tenses, animals, school events, calendars and prepositions`
-                      : `${selectedLevel} · ${visibleExercises.length} exercises · Explore tenses, vocabulary and grammar`,
+                    `${selectedLevel} · 共 ${catalogue.length} 組練習，現顯示 ${visibleExercises.length} 組`,
+                    `${selectedLevel} · Showing ${visibleExercises.length} of ${catalogue.length} exercises`,
                   )}
                 </p>
               </div>
@@ -535,6 +606,35 @@ export default function SelfStudy({ summary, lang, busy, action }: Props) {
               </span>
             </div>
           )}
+          <div className="garden-filters">
+            <div className="learn-options">
+              {(["chapter", "skill"] as const).map((k) => (
+                <button
+                  key={k}
+                  aria-pressed={mode === k}
+                  onClick={() => {
+                    setMode(k);
+                    setCategory("");
+                  }}
+                >
+                  {k === "chapter"
+                    ? t("按章節", "By chapter")
+                    : t("按學習能力", "By skill")}
+                </button>
+              ))}
+            </div>
+            <div className="learn-options">
+              {groups.map(([k, label]) => (
+                <button
+                  key={k}
+                  aria-pressed={group === k}
+                  onClick={() => setCategory(k)}
+                >
+                  {label} · {catalogue.filter((e) => matches(e, k)).length}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="study-grid">
             {visibleExercises
               .filter((e) => !e.family || e.family === "tense")

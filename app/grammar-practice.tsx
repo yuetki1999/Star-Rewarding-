@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { readDraft, useSaveDraft } from "./study-draft";
 import {
   ArrowLeft,
   ArrowRight,
@@ -185,13 +186,18 @@ export default function GrammarPractice({
   onBack: () => void;
 }) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
-  const [answers, setAnswers] = useState<string[]>(() =>
-    a.questions.map(() => ""),
+  const [draft] = useState(() =>
+    readDraft(
+      a.id,
+      a.questions.map(() => ""),
+    ),
   );
-  const [index, setIndex] = useState(0),
+  const [answers, setAnswers] = useState(draft.answers);
+  const [index, setIndex] = useState(draft.index),
     [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<GrammarResult | null>(null),
     [notice, setNotice] = useState("");
+  useSaveDraft(a.id, index, answers, !!result);
   const pending = useRef(false),
     submission = useRef<Record<string, unknown> | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
