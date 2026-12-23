@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 62" fill="none">
+<defs>
+<g id="pine" stroke-linecap="round"><path stroke="#11513d" stroke-width="4" d="M0 0l51 12M5 1l14 12M13 3l13-7M17 4l17 13M25 6l19-7M34 8l17 12M43 11l18-2"/><path stroke="#368065" stroke-width="3" d="M5 1L22 8M12 3l14 13M21 5l9-8M32 8l15 9M42 10l12-5M2 1l10 9M23 5l12 7"/></g>
+<g id="berries"><circle cx="-5" cy="0" r="4" fill="#ad2a38"/><circle cx="2" cy="3" r="4.8" fill="#ed5654"/><circle cx="6" cy="-4" r="4" fill="#c82536"/><circle cx="1" cy="1.5" r="1.2" fill="#ffe6c8"/></g>
+</defs>
+<path stroke="#bb8541" stroke-width="1.5" d="M0 0Q65 60 140 0Q210 60 280 0M65 28v9M214 28v9M25 14v14M248 20v15"/>
+<path fill="#e9ad39" d="M64 30l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1zM252 29l3 6 6 1-5 5 1 6-5-3-6 3 1-6-5-5 7-1z"/>
+<circle cx="214" cy="44" r="11" fill="#c5303a"/><path stroke="#ffce79" stroke-width="3" d="M204 41q10 8 20 0"/><circle cx="25" cy="32" r="7" fill="#db524a"/>
+<path stroke="#f4bb4f" stroke-width="2" d="M112 20v10M174 21v8"/><g fill="#edb53d"><circle cx="112" cy="30" r="4"/><circle cx="174" cy="30" r="4"/></g>
+<use href="#pine"/><use href="#pine" transform="translate(45 7) rotate(-10)"/><use href="#pine" transform="translate(140 0) scale(-1 1)"/><use href="#pine" transform="translate(140 0)"/><use href="#pine" transform="translate(188 9) rotate(-9)"/><use href="#pine" transform="translate(280 0) scale(-1 1)"/>
+<use href="#berries" x="42" y="12"/><use href="#berries" x="109" y="9"/><use href="#berries" x="171" y="10"/><use href="#berries" x="231" y="13"/>
+</svg>

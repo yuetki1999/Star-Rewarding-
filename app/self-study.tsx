@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  allowsRestaurant,
+  restaurantId,
+  competitionId,
+} from "./student-events";
+const Restaurant = lazy(() => import("./restaurant"));
 import type { Mission } from "./learning-context";
 import { DailyPanel } from "./daily-learning";
 import { readDraft, useSaveDraft } from "./study-draft";
@@ -8,6 +14,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChefHat,
   Circle,
   Clock,
   Flower2,
@@ -120,6 +127,7 @@ export type StudyResponse = {
   studySpeech?: { correct: boolean; heard: string };
 };
 type Props = {
+  studentId: string;
   initialExercise?: string;
   onLaunched?: () => void;
   summary: StudySummary;
@@ -129,6 +137,7 @@ type Props = {
 };
 
 export default function SelfStudy({
+  studentId,
   summary,
   lang,
   busy,
@@ -152,6 +161,8 @@ export default function SelfStudy({
   const [level, setLevel] = useState("P3");
   const [notice, setNotice] = useState("");
   const [verbMatch, setVerbMatch] = useState(false);
+  const [restaurant, setRestaurant] = useState(false);
+  const hasRestaurant = allowsRestaurant(summary);
   const [submitting, setSubmitting] = useState(false);
   const pending = useRef(false);
   // A retry after a lost response must send exactly the same answers.
@@ -215,7 +226,22 @@ export default function SelfStudy({
     ? category
     : groups[0]?.[0];
   const visibleExercises = catalogue.filter((e) => matches(e, group));
+  function openRestaurant() {
+    setLevel("P5");
+    setRestaurant(true);
+    window.scrollTo(0, 0);
+  }
   useEffect(() => {
+    if (initialExercise === restaurantId && hasRestaurant) {
+      onLaunched?.();
+      openRestaurant();
+      return;
+    }
+    if (initialExercise === competitionId && summary.verbMatch) {
+      onLaunched?.();
+      setVerbMatch(true);
+      return;
+    }
     if (
       initialExercise &&
       summary.exercises.some((e) => !e.daily && e.id === initialExercise)
@@ -359,6 +385,19 @@ export default function SelfStudy({
       )}
     </p>
   );
+  if (restaurant && hasRestaurant)
+    return (
+      <Suspense fallback={<p>{t("餐廳準備中…", "Opening the restaurant…")}</p>}>
+        <Restaurant
+          lang={lang}
+          studentId={studentId}
+          onBack={() => {
+            setRestaurant(false);
+            window.scrollTo(0, 0);
+          }}
+        />
+      </Suspense>
+    );
   if (verbMatch && summary.verbMatch)
     return (
       <VerbMatch
@@ -584,6 +623,27 @@ export default function SelfStudy({
                     )}
             </p>
           </div>
+          {hasRestaurant && selectedLevel === "P5" && (
+            <button
+              className="restaurant-entry"
+              onClick={openRestaurant}
+              disabled={locked}
+            >
+              <ChefHat size={40} />
+              <span>
+                <strong>My Restaurant</strong>
+                <span>
+                  {t(
+                    "餐具英語 · 4 個情境遊戲",
+                    "Tableware · 4 restaurant games",
+                  )}
+                </span>
+              </span>
+              <b>
+                {t("進入餐廳", "Enter")} <ArrowRight size={17} />
+              </b>
+            </button>
+          )}
           <DailyPanel
             level={selectedLevel}
             onExercise={(id) => void start(id)}

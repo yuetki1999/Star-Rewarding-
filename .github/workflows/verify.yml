@@ -15,5 +15,6 @@ jobs:
       - run: npm run build
       - run: npm run test:study:should
       - run: npm run test:study:animals
+      - run: npm run test:restaurant
       - run: npm run test:analytics
       - run: npm run test:learning

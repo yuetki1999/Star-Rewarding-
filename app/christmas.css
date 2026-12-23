@@ -1,0 +1,309 @@
+/* Removing this one root class restores the everyday palette, without remounting the app. */
+.season-label,
+.christmas .everyday-label {
+  display: none;
+}
+.christmas .season-label {
+  display: inline;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.christmas .page-heading .season-label {
+  font-size: 14px;
+}
+.christmas .sidebar .little-note small,
+.christmas .hero-tag,
+.christmas .art-label {
+  color: #814120;
+}
+.christmas .hero-art > .star-mascot {
+  top: 49px;
+}
+.christmas .hero-art > .star-mascot:after {
+  top: -20%;
+}
+.christmas .hero-art .art-label {
+  z-index: 1;
+}
+.christmas .stat > span:nth-child(2) {
+  color: #466258;
+}
+html.christmas {
+  --ink: #153e36;
+  --green: #116347;
+  --muted: #486259;
+  --learn-text: #224c40;
+  --learn-purple: #a8263d;
+  --learn-line: #d4e6d9;
+  --lavender: #fbe2e3;
+  --mint: #dbf2e7;
+  --border: #dce8df;
+  --bg: #fbf7ea;
+  --shadow: 0 5px 18px #174d3510;
+}
+.christmas body {
+  background:
+    radial-gradient(circle at 3px 3px, #fff 1px, transparent 2.5px) 0 0/43px
+      47px,
+    radial-gradient(circle at 65% 0, #fff9e7 0, transparent 62%),
+    linear-gradient(135deg, #ddf1e8, #fcf6e9 64%, #fae4de) fixed;
+}
+.christmas .sidebar {
+  background: linear-gradient(155deg, #104f41, #0a392f);
+  border-color: #235747;
+  color: #fff7e4;
+}
+.christmas .sidebar .nav-item,
+.christmas .brand,
+.christmas .sidebar-bottom small,
+.christmas .workspace-label {
+  color: #f9f8e9;
+}
+.christmas .brand-icon {
+  background: #bd3045;
+  box-shadow: 0 5px #082e24;
+  color: #ffdc76;
+}
+.christmas .brand-en {
+  color: #ffd87f;
+}
+.christmas .sidebar .nav-item:hover {
+  background: #ffffff16;
+  color: white;
+}
+.christmas .sidebar .nav-item.active {
+  background: #fff2d8;
+  color: #9e2335;
+  border-color: #f1cc80;
+  box-shadow: none;
+}
+.christmas .sidebar .nav-count {
+  background: #ffdd86;
+  color: #714314;
+}
+.christmas .little-note {
+  background: #fff4d9;
+  border-color: #ffdea0;
+  color: #873921;
+}
+.christmas .topbar {
+  background: #fffdf7ed;
+  border-color: #e3ddc1;
+  box-shadow: 0 2px 0 #a52a3415;
+  position: relative;
+  isolation: isolate;
+}
+.christmas .topbar:before {
+  content: "";
+  position: absolute;
+  inset: 0 33% auto 28%;
+  height: 52px;
+  background: url("./festive.svg") top center repeat-x;
+  background-size: auto 45px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 14%,
+    #000 86%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+.christmas
+  :is(
+    .breadcrumb strong,
+    .user-info,
+    .page-heading h1,
+    .section-heading h2,
+    .login-panel h2,
+    .welcome h1,
+    .student-card h3,
+    .stat strong,
+    .table-student strong,
+    .study-space h2,
+    .study-space h3,
+    .study-daily strong,
+    .study-welcome h2,
+    .modal-header h2,
+    .learning-plan h2,
+    .student-home h2,
+    .gift-body h3,
+    .gift-body h2,
+    .my-avatar-summary h2,
+    .welcome-features span
+  ) {
+  color: #114d3b;
+}
+.christmas
+  :is(
+    .welcome h1 em,
+    .eyebrow,
+    .study-eyebrow,
+    .welcome-features svg,
+    .student-home h2 svg,
+    .learning-plan h2 svg,
+    .icon-button,
+    .text-button
+  ) {
+  color: #ad263d;
+}
+.christmas .welcome h1 em:after {
+  background: #ffd581a6;
+}
+.christmas
+  :is(
+    .welcome > .eyebrow,
+    .lang-button,
+    .secondary,
+    .login-tabs,
+    .study-badge,
+    .study-number,
+    .login-panel .pill,
+    .pill.lavender
+  ) {
+  background: #fdf1df;
+  border-color: #f0d6ab;
+  color: #903122;
+}
+.christmas .star-mascot:after {
+  content: "";
+  position: absolute;
+  width: 62%;
+  height: 45%;
+  top: -23%;
+  left: 17%;
+  transform: rotate(-12deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 84'%3E%3Cpath d='M17 61 Q27 11 59 4 Q84 -1 104 43 L82 37 L94 67Z' fill='%23bc203a'/%3E%3Cpath d='M20 60 Q36 6 74 8 Q54 11 58 55Z' fill='%23ec4243'/%3E%3Cg stroke='%23ebdac2' stroke-width='2' fill='%23fffdf9'%3E%3Ccircle cx='101' cy='45' r='12'/%3E%3Cpath d='M19 53q40 -7 76 5 q11 6 3 20 q-35 -10 -81 -5 q-11 -10 2 -20'/%3E%3C/g%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.christmas .candy-orbit {
+  background: #caeadc;
+  border: 2px dashed #499574;
+}
+.christmas .welcome:not(.qr-welcome) > .eyebrow:before {
+  content: "❄";
+  color: #0e6447;
+  font-size: 17px;
+  line-height: 1;
+}
+.christmas
+  :is(
+    .panel,
+    .stat,
+    .my-avatar-summary,
+    .modal,
+    .gift-card,
+    .student-card,
+    .study-card,
+    .learn-modal,
+    .classmate-card,
+    .login-panel
+  ) {
+  border-color: #d9e5d8;
+  box-shadow: 0 5px 16px #17492e09;
+}
+.christmas :is(.login-panel, .learning-plan, .student-news) {
+  border-top: 5px solid #bd3343;
+  background: linear-gradient(140deg, #fffdf5, #fff 45%);
+}
+.christmas
+  :is(
+    .primary,
+    .login-tabs button.active,
+    .study-start,
+    .study-level-picker button.active,
+    .learn-options button[aria-pressed="true"],
+    .study-card .button,
+    .learn-continue,
+    .cooking-mode .button
+  ) {
+  background: #126147;
+  color: #fff;
+  border-color: #126147;
+  box-shadow: 0 4px #0a4436;
+}
+.christmas :is(.primary, .study-start, .learn-continue):hover {
+  background: #094a39;
+  color: white;
+}
+.christmas .news-cup {
+  background:
+    radial-gradient(circle at 89% 17%, #fff2bd29 0 15%, transparent 15.5%),
+    linear-gradient(120deg, #0a4639, #11755a);
+}
+.christmas
+  :is(
+    .hero-banner,
+    .study-welcome,
+    .study-level-picker,
+    .my-avatar-summary,
+    .learning-report,
+    .info-banner
+  ) {
+  background: linear-gradient(120deg, #e5f5e8, #fff7dc);
+  border-color: #dbddbf;
+  color: #1a493b;
+}
+.christmas .hero-banner :is(h2, p),
+.christmas .study-welcome p {
+  color: #234f42;
+}
+.christmas :is(.hero-button, .round-add, .navy .button) {
+  background: #b22b40;
+  color: white;
+}
+.christmas :is(.learn-meter .filled, .learning-plan progress) {
+  background: #207557;
+}
+.christmas .news-bell {
+  background: #b62941;
+  color: #fff;
+  border-color: #a42b40;
+}
+.christmas
+  :is(
+    .page-footer,
+    .page-footer .text-button,
+    .user-info small,
+    .login-panel label,
+    .demo-help,
+    .welcome > p
+  ) {
+  color: #496256;
+}
+.christmas .restaurant-entry:before,
+.christmas .bistro .awning {
+  background: repeating-linear-gradient(
+    90deg,
+    #b52d3f 0 20px,
+    #fff5d6 20px 40px,
+    #135941 40px 60px,
+    #fff5d6 60px 80px
+  );
+}
+@media (max-width: 1120px) {
+  .christmas .topbar:before {
+    inset-inline: 29% 41%;
+    background-size: auto 35px;
+  }
+}
+@media (max-width: 800px) {
+  .christmas .topbar:before {
+    inset-inline: 0;
+    mask-image: none;
+    height: 20px;
+    background-size: auto 22px;
+  }
+  .christmas .sidebar nav {
+    background: #104a3c;
+  }
+  .christmas .topbar {
+    padding-top: 7px;
+  }
+}
+@media print {
+  .christmas body {
+    background: white;
+  }
+}

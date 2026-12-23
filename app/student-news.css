@@ -1,0 +1,229 @@
+.news-bell,
+.restaurant-entry,
+.news-cup button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 15px;
+  font-weight: 800;
+}
+.news-bell {
+  background: #fff6d9;
+  border: 1px solid #f8d781;
+  color: #805121;
+}
+.page-heading .heading-actions:has(.news-bell) {
+  margin-top: 0;
+}
+.news-bell:hover {
+  background: #ffedb9;
+}
+dialog.modal.student-news {
+  padding: clamp(15px, 4vw, 24px);
+  width: min(455px, 94vw);
+  border-radius: 26px;
+  text-align: left;
+  line-height: 1.5;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.student-news[open] {
+  display: grid;
+  gap: 12px;
+}
+.student-news .modal-header {
+  margin: 0;
+}
+.student-news h2,
+.student-news .news-points strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.student-news .news-exercise,
+.student-news .news-points,
+.news-cup {
+  padding: 16px;
+  border-radius: 18px;
+  border: 0;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+}
+.news-exercise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #e4f6ed;
+  color: #154f45;
+}
+.news-exercise > svg {
+  flex-shrink: 0;
+}
+.news-exercise span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.news-exercise strong,
+.news-points b {
+  font-size: 19px;
+}
+.student-news small {
+  font-size: 12px;
+  font-weight: 700;
+}
+.student-news .news-cup {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 91% 18%,
+      #fff3af 0 2%,
+      #fbb34940 2.5% 15%,
+      transparent 15.5%
+    ),
+    linear-gradient(120deg, #392965, #6837ac);
+  color: white;
+  padding: 18px;
+}
+.news-cup > svg {
+  position: absolute;
+  right: 7%;
+  top: 13%;
+  transform: rotate(12deg);
+  color: #ffe997;
+  fill: #ffb831;
+  filter: drop-shadow(1px 4px #7f4585);
+}
+.student-news .news-cup h3 {
+  font-size: 23px;
+  line-height: 1.4;
+  color: white;
+  margin: 1px 0 6px;
+  max-width: 75%;
+}
+.student-news .news-cup p {
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 3px 0;
+}
+.student-news .news-cup > small {
+  letter-spacing: 2px;
+  color: #ffeb9c;
+}
+.news-cup div {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-top: 13px;
+}
+.news-cup button {
+  background: #ffdf77;
+  color: #472a57;
+  border: 0;
+  box-shadow: 0 3px #c58224;
+  padding-block: 9px;
+}
+.student-news .news-points {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #f7f4ff;
+  color: #483968;
+}
+.news-points strong,
+.news-points small {
+  grid-column: 1/-1;
+  justify-content: space-between;
+}
+.news-points b {
+  color: #176752;
+  margin-left: 6px;
+}
+.news-points span + span b {
+  color: #a43152;
+}
+.news-points:hover,
+.news-exercise:hover {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.restaurant-entry {
+  border: 2px solid #f5d3a7;
+  background: linear-gradient(95deg, #fffcf3, #fdf0d8);
+  box-shadow: 0 4px #a8692912;
+  gap: 16px;
+  padding: 24px 22px 17px;
+  color: #164f48;
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+}
+.restaurant-entry:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  background: repeating-linear-gradient(
+    90deg,
+    #d9583b 0 22px,
+    #fff8e9 22px 44px
+  );
+}
+.restaurant-entry > svg {
+  color: #b23e28;
+  flex-shrink: 0;
+}
+.restaurant-entry > span {
+  display: grid;
+  font-size: 14px;
+  flex: 1;
+}
+.restaurant-entry strong {
+  font-size: 23px;
+  line-height: 1.35;
+}
+.restaurant-entry b {
+  background: #14665d;
+  color: #fff;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 14px;
+}
+.restaurant-entry:hover b {
+  background: #13483f;
+}
+@media (max-width: 560px) {
+  .restaurant-entry {
+    padding: 20px 12px 12px;
+    gap: 8px;
+  }
+  .restaurant-entry > svg,
+  .restaurant-entry b svg {
+    display: none;
+  }
+  .restaurant-entry b {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .restaurant-entry > span {
+    font-size: 12px;
+  }
+  .restaurant-entry strong {
+    font-size: 18px;
+  }
+  .student-news .news-cup > svg {
+    height: 43px;
+    right: 3%;
+    top: 6%;
+  }
+  .student-news .news-cup {
+    padding: 14px;
+  }
+}

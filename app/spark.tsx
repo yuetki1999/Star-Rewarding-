@@ -70,6 +70,7 @@ import {
 } from "../lib/catalog";
 import type { Hairstyle } from "./avatar-hair-shop";
 const MyMistakes = lazy(() => import("./my-mistakes"));
+const StudentNews = lazy(() => import("./student-news"));
 type Student = AvatarProfile & {
   id: string;
   zh: string;
@@ -1137,7 +1138,12 @@ export default function Spark() {
                   <>
                     <span className="eyebrow">
                       <Sparkles size={16} />
-                      {t("歡迎來到星賞", "WELCOME TO STAR REWARDING")}
+                      <span className="everyday-label">
+                        {t("歡迎來到星賞", "WELCOME TO STAR REWARDING")}
+                      </span>
+                      <span className="season-label">
+                        {t("聖誕快樂 · 歡迎來到星賞", "Merry Christmas!")}
+                      </span>
                     </span>
                     <h1>
                       {t("每一份努力，", "Every little effort,")}
@@ -1225,7 +1231,12 @@ export default function Spark() {
                 <div className="page-heading">
                   <div>
                     <span className="eyebrow">
-                      {teacher ? "TEACHER WORKSPACE" : "MY GROWTH JOURNEY"}
+                      <span className="everyday-label">
+                        {teacher ? "TEACHER WORKSPACE" : "MY GROWTH JOURNEY"}
+                      </span>
+                      <span className="season-label">
+                        ❄ Merry Christmas! ❄
+                      </span>
                     </span>
                     <h1>
                       {view === "overview" && !teacher
@@ -1303,6 +1314,26 @@ export default function Spark() {
                     </p>
                   </div>
                   <div className="heading-actions">
+                    {view === "overview" &&
+                      data.user.role === "student" &&
+                      me &&
+                      data.selfStudy && (
+                        <Suspense fallback={null}>
+                          <StudentNews
+                            key={me.id}
+                            studentId={me.id}
+                            ledger={data.ledger}
+                            summary={data.selfStudy}
+                            lang={lang}
+                            history={() => navigate("history")}
+                            launch={(id) => {
+                              setInitialExercise(id);
+                              setView("study");
+                              window.scrollTo(0, 0);
+                            }}
+                          />
+                        </Suspense>
+                      )}
                     {teacher && view === "overview" && (
                       <button
                         className="button primary"
@@ -1895,6 +1926,7 @@ export default function Spark() {
                 {view === "study" && me && !teacher && data.selfStudy && (
                   <SelfStudy
                     key={me.id}
+                    studentId={me.id}
                     initialExercise={initialExercise}
                     onLaunched={() => setInitialExercise(undefined)}
                     summary={data.selfStudy}
