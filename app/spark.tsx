@@ -7,17 +7,21 @@ import AvatarWardrobe, { type Outfit } from "./avatar-wardrobe";
 import SelfStudy, { type StudySummary, type StudyResponse } from "./self-study";
 import Classmates, { type Classmate } from "./classmates";
 import MessageBox, { type MessageSummary } from "./message-box";
-import TeacherAnalytics from "./teacher-analytics";
 import {
   LearningContext,
   WishButton,
   type LearningHome,
 } from "./learning-context";
 import { StudentHome, WishlistPage } from "./student-home";
+import { petPurchase } from "./pet-data";
+import "./teacher-tools.css";
 import { lazy, Suspense } from "react";
 import { Ellipsis, X as CloseMenu } from "lucide-react";
 import {
   Award,
+  Eye,
+  PawPrint,
+  UsersRound,
   BarChart3,
   BookOpen,
   CalendarDays,
@@ -70,7 +74,10 @@ import {
 } from "../lib/catalog";
 import type { Hairstyle } from "./avatar-hair-shop";
 const MyMistakes = lazy(() => import("./my-mistakes"));
+const TeacherAnalytics = lazy(() => import("./teacher-analytics"));
 const StudentNews = lazy(() => import("./student-news"));
+const PetGarden = lazy(() => import("./pet-garden"));
+const TeacherBatch = lazy(() => import("./teacher-batch"));
 type Student = AvatarProfile & {
   id: string;
   zh: string;
@@ -103,6 +110,8 @@ type Booking = {
 };
 type GiftType = (typeof giftCatalog)[number];
 type Data = {
+  preview?: boolean;
+  previewBook?: import("./my-mistakes").Book;
   learningHome?: LearningHome | null;
   user: (typeof identities)[number] | null;
   students: Student[];
@@ -135,6 +144,30 @@ const empty: Data = {
   ownedHairstyles: [],
 };
 const errors: Record<string, [string, string]> = {
+  INVALID_PET: [
+    "寵物狀態已改變，請重新整理。",
+    "Your pet's status changed. Please refresh.",
+  ],
+  PET_AWAY: ["寵物暫時不在家。", "Your pet is away."],
+  PET_HEALTHY: [
+    "寵物已經康復，不用買藥。",
+    "Your pet is well and needs no medicine.",
+  ],
+  PET_FIGHT: ["請先分開打架的寵物。", "Separate the fighting pets first."],
+  INVALID_PET_NAME: [
+    "請輸入 1 至 16 個字的名字。",
+    "Choose a name of 1 to 16 characters.",
+  ],
+  INVALID_GROUP: [
+    "請重新核對學生名單。",
+    "Please check the selected students.",
+  ],
+  INVALID_STUDENT: ["找不到此學生。", "Student not found."],
+  INVALID_AMOUNT: [
+    "請輸入 1 至 1000 的整數。",
+    "Enter a whole number from 1 to 1000.",
+  ],
+  INVALID_REASON: ["請選擇合適的原因。", "Select a valid reason."],
   INVALID_LOGIN: [
     "姓名、班別或 PIN 不正確，請重試。",
     "Incorrect name, class or PIN. Please try again.",
@@ -384,15 +417,22 @@ function Modal({
     </dialog>
   );
 }
-export default function Spark() {
+export default function Spark({
+  snapshot,
+  exitPreview,
+}: { snapshot?: Data; exitPreview?: () => void } = {}) {
+  const [preview, setPreview] = useState<Data | null>(null);
+  const [batch, setBatch] = useState(false);
+  const scrollBeforePreview = useRef(0);
   const [lang, setLang] = useState<"zh" | "en">("zh");
   const t = useCallback<Translate>(
     (zh, en) => (lang === "zh" ? zh : en),
     [lang],
   );
-  const [data, setData] = useState<Data>(empty),
-    [loading, setLoading] = useState(true),
-    [busy, setBusy] = useState(false),
+  const [data, setData] = useState<Data>(snapshot ?? empty),
+    [loading, setLoading] = useState(!snapshot),
+    [pendingAction, setBusy] = useState(false),
+    busy = pendingAction || !!snapshot,
     [view, setView] = useState("overview");
   const moreMenu = useRef<HTMLDialogElement>(null);
   const [initialExercise, setInitialExercise] = useState<string>();
@@ -442,6 +482,7 @@ export default function Spark() {
     [],
   );
   const refresh = useCallback(async () => {
+    if (snapshot) return;
     const epoch = mutationEpoch.current;
     if (epoch % 2 !== 0) return;
     const sequence = ++refreshSequence.current;
@@ -466,12 +507,21 @@ export default function Spark() {
     } finally {
       setLoading(false);
     }
-  }, [notify, t]);
+  }, [notify, t, snapshot]);
   useEffect(() => {
     setOrigin(new URL("./", location.href).href.replace(/\/$/, ""));
     setLang(localStorage.getItem("spark-language") === "en" ? "en" : "zh");
-    setPendingToken(new URLSearchParams(location.search).get("student") ?? "");
-  }, []);
+    if (!snapshot)
+      setPendingToken(
+        new URLSearchParams(location.search).get("student") ?? "",
+      );
+  }, [snapshot]);
+  useEffect(() => {
+    if (data.user?.role !== "teacher") {
+      setPreview(null);
+      setBatch(false);
+    }
+  }, [data.user?.role]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -521,7 +571,46 @@ export default function Spark() {
       setPendingToken("");
     }
   }, [pendingToken, data, notify, t]);
+  async function showStudent(s: Student) {
+    if (busy || data.user?.role !== "teacher") return;
+    setBusy(true);
+    try {
+      const r = await apiFetch({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "student_preview", studentId: s.id }),
+      });
+      const v = (await r.json()) as Data;
+      if (
+        !r.ok ||
+        !v.preview ||
+        v.user?.role !== "student" ||
+        v.user.id !== s.id ||
+        v.students.length !== 1 ||
+        v.students[0].id !== s.id
+      )
+        throw Error();
+      scrollBeforePreview.current = window.scrollY;
+      setPreview(v);
+      window.scrollTo(0, 0);
+    } catch {
+      notify(
+        t(
+          "未能預覽學生版，請重新整理。",
+          "Unable to preview this student. Please refresh.",
+        ),
+        true,
+      );
+      void refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
   async function action(body: Record<string, unknown>) {
+    if (snapshot) {
+      notify(t("學生預覽只供查看。", "This preview is read-only."));
+      return null;
+    }
     mutationEpoch.current += 1;
     setBusy(true);
     try {
@@ -592,7 +681,9 @@ export default function Spark() {
   const visibleStudents = data.students.filter(
     (s) =>
       (filterClass === "all" || s.class === filterClass) &&
-      (s.zh + s.en + s.class).toLowerCase().includes(query.toLowerCase()),
+      (s.zh + s.en + s.class + " " + s.no)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   );
   const nav = [
     { id: "overview", zh: "總覽", en: "Overview", I: LayoutDashboard },
@@ -621,6 +712,7 @@ export default function Spark() {
             I: NotebookPen,
           },
           { id: "wishlist", zh: "願望清單", en: "Wishlist", I: Heart },
+          { id: "garden", zh: "寵物花園", en: "My Pet Garden", I: PawPrint },
           { id: "avatar", zh: "我的 Avatar", en: "My avatar", I: Shirt },
           { id: "classmates", zh: "我的同學", en: "My classmates", I: Users },
         ]),
@@ -667,151 +759,155 @@ export default function Spark() {
       (filterCategory === "all" || e.category === filterCategory),
   );
   const reasonName = (e: Entry) =>
-    e.category === "system"
-      ? t("測試起始積分", "Starting points")
-      : e.category === "self_study"
-        ? t("自學練習 · ", "Self-study · ") +
-          (e.reason.match(/^p\d+-/)
-            ? e.reason.split("-")[0].toUpperCase() + " · "
-            : "") +
-          name(
-            data.selfStudy?.exercises.find((x) => x.id === e.reason) ?? {
-              zh:
-                (
-                  {
-                    "verb-match-completion": "5Blue 動詞對對碰 · 完成獎勵",
-                    "verb-match-prize": "5Blue 動詞對對碰 · 每週爭霸獎勵",
-                    "p5-bk5a-grammar-quantifiers": "BK 5A · 數量詞",
-                    "p5-bk5a-grammar-sequence": "BK 5A · 步驟連接詞",
-                    "p5-bk5a-ch5-match": "BK 5A Ch.5 · 圖片配對",
-                    "p5-bk5a-ch5-spell": "BK 5A Ch.5 · 看圖串字",
-                    "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · 圖片提示填空",
-                    "p5-bk5a-ch5-listen": "BK 5A Ch.5 · 聆聽句子填詞",
-                    "p3-bk3a-ch6-animal-match": "P3 Ch.6 動物世界 · 圖片配對",
-                    "p3-bk3a-ch6-animal-catch": "P3 Ch.6 動物世界 · 捕捉遊戲",
-                    "p3-bk3a-ch6-animal-cloze": "P3 Ch.6 動物世界 · 句子填空",
-                    "p3-bk3a-ch6-animal-listen":
-                      "P3 Ch.6 動物世界 · 聽句子串字",
-                    "p5-bk5a-ch6-catch": "Ch.6 健康飲食 · 接食物遊戲",
-                    "p5-bk5a-ch6-should-choice":
-                      "Ch.6 健康建議 · 選 should / shouldn’t",
-                    "p5-bk5a-ch6-should-verbs": "Ch.6 健康建議 · 動詞原形",
-                    "p5-bk5a-ch6-should-conversation":
-                      "Ch.6 健康建議 · 對話回答",
-                    "p5-bk5a-ch6-speak": "Ch.6 健康飲食 · 錄音朗讀",
-                    "p5-bk5a-ch6-cloze": "Ch.6 健康飲食 · 圖片句子填空",
-                    "p5-bk5a-ch6-listen": "Ch.6 健康飲食 · 聽句子串字",
-                    "p5-simple-present": "一般現在式",
-                    "p5-present-continuous": "現在進行式",
-                    "p5-simple-past": "一般過去式",
-                    "p5-future": "未來式",
-                    "p5-present-perfect": "現在完成式",
-                    "p5-mixed-tenses": "混合時態挑戰",
-                    "p3-simple-present": "一般現在式",
-                    "p3-present-continuous": "現在進行式",
-                    "p3-simple-past": "一般過去式",
-                  } as Record<string, string>
-                )[e.reason] ?? e.reason,
-              en:
-                (
-                  {
-                    "verb-match-completion":
-                      "5Blue Verb Match · Completion reward",
-                    "verb-match-prize":
-                      "5Blue Verb Match · Weekly championship prize",
-                    "p5-bk5a-grammar-quantifiers": "BK 5A · Quantifiers",
-                    "p5-bk5a-ch6-should-choice":
-                      "Ch.6 Healthy Eating · Choose should / shouldn’t",
-                    "p5-bk5a-ch6-should-verbs":
-                      "Ch.6 Healthy Eating · Should + base verb",
-                    "p5-bk5a-ch6-should-conversation":
-                      "Ch.6 Healthy Eating · Advice conversations",
-                    "p5-bk5a-grammar-sequence": "BK 5A · Adverbs of sequence",
-                    "p5-bk5a-ch5-match": "BK 5A Ch.5 · Read and match",
-                    "p5-bk5a-ch5-spell": "BK 5A Ch.5 · Photo and spelling",
-                    "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · Picture-aided blanks",
-                    "p5-bk5a-ch5-listen": "BK 5A Ch.5 · Listen and fill",
-                    "p3-bk3a-ch6-animal-match":
-                      "P3 Animal World · Picture match",
-                    "p3-bk3a-ch6-animal-catch":
-                      "P3 Animal World · Animal Catch",
-                    "p3-bk3a-ch6-animal-cloze":
-                      "P3 Animal World · Sentence gaps",
-                    "p3-bk3a-ch6-animal-listen":
-                      "P3 Animal World · Listen & spell",
-                    "p5-bk5a-ch6-catch":
-                      "Ch.6 Healthy Eating · Food from the sky",
-                    "p5-bk5a-ch6-speak":
-                      "Ch.6 Healthy Eating · Look, record & say",
-                    "p5-bk5a-ch6-cloze":
-                      "Ch.6 Healthy Eating · Picture sentence blanks",
-                    "p5-bk5a-ch6-listen":
-                      "Ch.6 Healthy Eating · Listen & spell",
-                    "p5-simple-present": "Simple present",
-                    "p5-present-continuous": "Present continuous",
-                    "p5-simple-past": "Simple past",
-                    "p5-future": "Future tense",
-                    "p5-present-perfect": "Present perfect",
-                    "p5-mixed-tenses": "Mixed tenses",
-                    "p3-simple-present": "Simple present",
-                    "p3-present-continuous": "Present continuous",
-                    "p3-simple-past": "Simple past",
-                  } as Record<string, string>
-                )[e.reason] ?? e.reason,
-            },
-          )
-        : e.category === "avatar"
-          ? t(
-              data.hairstyles.some((h) => h.id === e.reason)
-                ? "解鎖髮型 · "
-                : "購買服飾 · ",
-              data.hairstyles.some((h) => h.id === e.reason)
-                ? "Hairstyle unlock · "
-                : "Outfit purchase · ",
-            ) +
+    e.category === "pet"
+      ? petPurchase(e.reason, t)
+      : e.category === "system"
+        ? t("測試起始積分", "Starting points")
+        : e.category === "self_study"
+          ? t("自學練習 · ", "Self-study · ") +
+            (e.reason.match(/^p\d+-/)
+              ? e.reason.split("-")[0].toUpperCase() + " · "
+              : "") +
             name(
-              data.outfits.find((o) => o.id === e.reason) ??
-                data.hairstyles.find((h) => h.id === e.reason) ?? {
-                  zh: e.reason,
-                  en: e.reason,
-                },
+              data.selfStudy?.exercises.find((x) => x.id === e.reason) ?? {
+                zh:
+                  (
+                    {
+                      "verb-match-completion": "5Blue 動詞對對碰 · 完成獎勵",
+                      "verb-match-prize": "5Blue 動詞對對碰 · 每週爭霸獎勵",
+                      "p5-bk5a-grammar-quantifiers": "BK 5A · 數量詞",
+                      "p5-bk5a-grammar-sequence": "BK 5A · 步驟連接詞",
+                      "p5-bk5a-ch5-match": "BK 5A Ch.5 · 圖片配對",
+                      "p5-bk5a-ch5-spell": "BK 5A Ch.5 · 看圖串字",
+                      "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · 圖片提示填空",
+                      "p5-bk5a-ch5-listen": "BK 5A Ch.5 · 聆聽句子填詞",
+                      "p3-bk3a-ch6-animal-match": "P3 Ch.6 動物世界 · 圖片配對",
+                      "p3-bk3a-ch6-animal-catch": "P3 Ch.6 動物世界 · 捕捉遊戲",
+                      "p3-bk3a-ch6-animal-cloze": "P3 Ch.6 動物世界 · 句子填空",
+                      "p3-bk3a-ch6-animal-listen":
+                        "P3 Ch.6 動物世界 · 聽句子串字",
+                      "p5-bk5a-ch6-catch": "Ch.6 健康飲食 · 接食物遊戲",
+                      "p5-bk5a-ch6-should-choice":
+                        "Ch.6 健康建議 · 選 should / shouldn’t",
+                      "p5-bk5a-ch6-should-verbs": "Ch.6 健康建議 · 動詞原形",
+                      "p5-bk5a-ch6-should-conversation":
+                        "Ch.6 健康建議 · 對話回答",
+                      "p5-bk5a-ch6-speak": "Ch.6 健康飲食 · 錄音朗讀",
+                      "p5-bk5a-ch6-cloze": "Ch.6 健康飲食 · 圖片句子填空",
+                      "p5-bk5a-ch6-listen": "Ch.6 健康飲食 · 聽句子串字",
+                      "p5-simple-present": "一般現在式",
+                      "p5-present-continuous": "現在進行式",
+                      "p5-simple-past": "一般過去式",
+                      "p5-future": "未來式",
+                      "p5-present-perfect": "現在完成式",
+                      "p5-mixed-tenses": "混合時態挑戰",
+                      "p3-simple-present": "一般現在式",
+                      "p3-present-continuous": "現在進行式",
+                      "p3-simple-past": "一般過去式",
+                    } as Record<string, string>
+                  )[e.reason] ?? e.reason,
+                en:
+                  (
+                    {
+                      "verb-match-completion":
+                        "5Blue Verb Match · Completion reward",
+                      "verb-match-prize":
+                        "5Blue Verb Match · Weekly championship prize",
+                      "p5-bk5a-grammar-quantifiers": "BK 5A · Quantifiers",
+                      "p5-bk5a-ch6-should-choice":
+                        "Ch.6 Healthy Eating · Choose should / shouldn’t",
+                      "p5-bk5a-ch6-should-verbs":
+                        "Ch.6 Healthy Eating · Should + base verb",
+                      "p5-bk5a-ch6-should-conversation":
+                        "Ch.6 Healthy Eating · Advice conversations",
+                      "p5-bk5a-grammar-sequence": "BK 5A · Adverbs of sequence",
+                      "p5-bk5a-ch5-match": "BK 5A Ch.5 · Read and match",
+                      "p5-bk5a-ch5-spell": "BK 5A Ch.5 · Photo and spelling",
+                      "p5-bk5a-ch5-cloze": "BK 5A Ch.5 · Picture-aided blanks",
+                      "p5-bk5a-ch5-listen": "BK 5A Ch.5 · Listen and fill",
+                      "p3-bk3a-ch6-animal-match":
+                        "P3 Animal World · Picture match",
+                      "p3-bk3a-ch6-animal-catch":
+                        "P3 Animal World · Animal Catch",
+                      "p3-bk3a-ch6-animal-cloze":
+                        "P3 Animal World · Sentence gaps",
+                      "p3-bk3a-ch6-animal-listen":
+                        "P3 Animal World · Listen & spell",
+                      "p5-bk5a-ch6-catch":
+                        "Ch.6 Healthy Eating · Food from the sky",
+                      "p5-bk5a-ch6-speak":
+                        "Ch.6 Healthy Eating · Look, record & say",
+                      "p5-bk5a-ch6-cloze":
+                        "Ch.6 Healthy Eating · Picture sentence blanks",
+                      "p5-bk5a-ch6-listen":
+                        "Ch.6 Healthy Eating · Listen & spell",
+                      "p5-simple-present": "Simple present",
+                      "p5-present-continuous": "Present continuous",
+                      "p5-simple-past": "Simple past",
+                      "p5-future": "Future tense",
+                      "p5-present-perfect": "Present perfect",
+                      "p5-mixed-tenses": "Mixed tenses",
+                      "p3-simple-present": "Simple present",
+                      "p3-present-continuous": "Present continuous",
+                      "p3-simple-past": "Simple past",
+                    } as Record<string, string>
+                  )[e.reason] ?? e.reason,
+              },
             )
-          : ["redemption", "refund"].includes(e.category)
+          : e.category === "avatar"
             ? t(
-                e.category === "refund" ? "取消退款 · " : "兌換 · ",
-                e.category === "refund" ? "Refund · " : "Redeemed · ",
-              ) + name(data.gifts.find((g) => g.id === e.reason)!)
-            : name(
-                reasons.find((r) => r.id === e.reason) ?? {
-                  zh: e.reason,
-                  en: e.reason,
-                },
-              );
+                data.hairstyles.some((h) => h.id === e.reason)
+                  ? "解鎖髮型 · "
+                  : "購買服飾 · ",
+                data.hairstyles.some((h) => h.id === e.reason)
+                  ? "Hairstyle unlock · "
+                  : "Outfit purchase · ",
+              ) +
+              name(
+                data.outfits.find((o) => o.id === e.reason) ??
+                  data.hairstyles.find((h) => h.id === e.reason) ?? {
+                    zh: e.reason,
+                    en: e.reason,
+                  },
+              )
+            : ["redemption", "refund"].includes(e.category)
+              ? t(
+                  e.category === "refund" ? "取消退款 · " : "兌換 · ",
+                  e.category === "refund" ? "Refund · " : "Redeemed · ",
+                ) + name(data.gifts.find((g) => g.id === e.reason)!)
+              : name(
+                  reasons.find((r) => r.id === e.reason) ?? {
+                    zh: e.reason,
+                    en: e.reason,
+                  },
+                );
   const categoryName = (v: string) =>
-    name(
-      categories.find((c) => c.id === v) ?? {
-        zh:
-          v === "self_study"
-            ? "自學園地"
-            : v === "avatar"
-              ? "造型購買"
-              : v === "system"
-                ? "系統"
-                : v === "refund"
-                  ? "退款"
-                  : "禮物兌換",
-        en:
-          v === "self_study"
-            ? "Self-study"
-            : v === "avatar"
-              ? "Avatar purchases"
-              : v === "system"
-                ? "System"
-                : v === "refund"
-                  ? "Refund"
-                  : "Redemption",
-      },
-    );
+    v === "pet"
+      ? t("寵物花園", "My Pet Garden")
+      : name(
+          categories.find((c) => c.id === v) ?? {
+            zh:
+              v === "self_study"
+                ? "自學園地"
+                : v === "avatar"
+                  ? "造型購買"
+                  : v === "system"
+                    ? "系統"
+                    : v === "refund"
+                      ? "退款"
+                      : "禮物兌換",
+            en:
+              v === "self_study"
+                ? "Self-study"
+                : v === "avatar"
+                  ? "Avatar purchases"
+                  : v === "system"
+                    ? "System"
+                    : v === "refund"
+                      ? "Refund"
+                      : "Redemption",
+          },
+        );
   function openPoints(s: Student) {
     setSelected(s);
     setSign(1);
@@ -967,12 +1063,26 @@ export default function Spark() {
       </div>
     );
   }
+  if (teacher && preview)
+    return (
+      <Spark
+        key={preview.user?.id}
+        snapshot={preview}
+        exitPreview={() => {
+          setPreview(null);
+          requestAnimationFrame(() =>
+            window.scrollTo(0, scrollBeforePreview.current),
+          );
+        }}
+      />
+    );
   return (
     <LearningContext.Provider
       value={
         !teacher && me && data.selfStudy && data.learningHome
           ? {
               home: data.learningHome,
+              preview: !!snapshot,
               summary: data.selfStudy,
               t,
               lang,
@@ -985,6 +1095,10 @@ export default function Spark() {
               outfits: data.outfits,
               unread: data.messageBox?.unreadCount ?? 0,
               launch: (id) => {
+                if (snapshot) {
+                  navigate("study");
+                  return;
+                }
                 setInitialExercise(id);
                 setView("study");
                 window.scrollTo(0, 0);
@@ -1073,6 +1187,18 @@ export default function Spark() {
           </div>
         </aside>
         <div className="main-shell">
+          {snapshot && me && (
+            <div className="teacher-preview">
+              <span>
+                <Eye size={17} />
+                {t("學生預覽 · 只供查看", "Student preview · Read only")} ·{" "}
+                {me.class} {me.no} {name(me)}
+              </span>
+              <button onClick={exitPreview}>
+                {t("結束預覽", "Exit preview")}
+              </button>
+            </div>
+          )}
           <header className="topbar">
             <div className="breadcrumb">
               {t("星賞 Star Rewarding", "Star Rewarding")}
@@ -1107,21 +1233,23 @@ export default function Spark() {
                       </small>
                     </span>
                   </div>
-                  <button
-                    className="icon-button"
-                    aria-label={t("登出", "Sign out")}
-                    disabled={busy}
-                    onClick={async () => {
-                      if (await action({ action: "logout" })) {
-                        setView("overview");
-                        setSelected(null);
-                        setPinStudent(null);
-                        setIssuedPin("");
-                      }
-                    }}
-                  >
-                    <LogOut size={18} />
-                  </button>
+                  {!snapshot && (
+                    <button
+                      className="icon-button"
+                      aria-label={t("登出", "Sign out")}
+                      disabled={busy}
+                      onClick={async () => {
+                        if (await action({ action: "logout" })) {
+                          setView("overview");
+                          setSelected(null);
+                          setPinStudent(null);
+                          setIssuedPin("");
+                        }
+                      }}
+                    >
+                      <LogOut size={18} />
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1253,64 +1381,69 @@ export default function Spark() {
                     <p>
                       {view === "overview" && !teacher
                         ? null
-                        : view === "mistakes"
+                        : view === "garden"
                           ? t(
-                              "看懂上次的錯誤，在不同日子試着自己答對。",
-                              "Learn from each mistake and try again on different days.",
+                              "和小夥伴玩耍，照顧牠們的日常需要。",
+                              "Play together and look after your little friends.",
                             )
-                          : view === "wishlist"
+                          : view === "mistakes"
                             ? t(
-                                "選一個心願，看看離目標還有多遠。",
-                                "Pick a favourite and follow your progress.",
+                                "看懂上次的錯誤，在不同日子試着自己答對。",
+                                "Learn from each mistake and try again on different days.",
                               )
-                            : view === "overview"
+                            : view === "wishlist"
                               ? t(
-                                  "一點鼓勵，點亮學生的無限可能。",
-                                  "A little encouragement opens up a world of possibilities.",
+                                  "選一個心願，看看離目標還有多遠。",
+                                  "Pick a favourite and follow your progress.",
                                 )
-                              : view === "analytics"
+                              : view === "overview"
                                 ? t(
-                                    "從答對率、錯題及進步紀錄，找到下一步教學重點。",
-                                    "Use accuracy, missed questions and progress to plan the next teaching step.",
+                                    "一點鼓勵，點亮學生的無限可能。",
+                                    "A little encouragement opens up a world of possibilities.",
                                   )
-                                : view === "study"
+                                : view === "analytics"
                                   ? t(
-                                      "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
-                                      "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
+                                      "從答對率、錯題及進步紀錄，找到下一步教學重點。",
+                                      "Use accuracy, missed questions and progress to plan the next teaching step.",
                                     )
-                                  : view === "messages"
+                                  : view === "study"
                                     ? t(
-                                        teacher
-                                          ? "閱讀學生的心聲，回覆每一份分享。"
-                                          : "問問題、分享心情，給劉老師留一句話。",
-                                        teacher
-                                          ? "Read your students' messages and reply to their stories."
-                                          : "Ask a question or share a little moment with Miss Lau.",
+                                        "完成所屬年級的英文時態、詞彙及文法練習，累積學習積分。",
+                                        "Practise English tenses, vocabulary and grammar for your year group and earn learning points.",
                                       )
-                                    : view === "classmates"
+                                    : view === "messages"
                                       ? t(
-                                          "看看同班同學的最新造型，一起閃閃發光。",
-                                          "See your classmates' latest looks and shine together.",
+                                          teacher
+                                            ? "閱讀學生的心聲，回覆每一份分享。"
+                                            : "問問題、分享心情，給劉老師留一句話。",
+                                          teacher
+                                            ? "Read your students' messages and reply to their stories."
+                                            : "Ask a question or share a little moment with Miss Lau.",
                                         )
-                                      : view === "gifts"
+                                      : view === "classmates"
                                         ? t(
-                                            "把努力累積的積分，換成喜歡的小禮物。",
-                                            "Turn hard-earned points into something you love.",
+                                            "看看同班同學的最新造型，一起閃閃發光。",
+                                            "See your classmates' latest looks and shine together.",
                                           )
-                                        : view === "scan"
+                                        : view === "gifts"
                                           ? t(
-                                              "掃描學生個人 QR code，即可記錄加分或減分。",
-                                              "Scan a personal student QR code to adjust points.",
+                                              "把努力累積的積分，換成喜歡的小禮物。",
+                                              "Turn hard-earned points into something you love.",
                                             )
-                                          : view === "bookings"
+                                          : view === "scan"
                                             ? t(
-                                                "每份期待，準時到來。所有時間均為香港時間。",
-                                                "Good things are on their way. All times are Hong Kong time.",
+                                                "掃描學生個人 QR code，即可記錄加分或減分。",
+                                                "Scan a personal student QR code to adjust points.",
                                               )
-                                            : t(
-                                                "每一份付出，都是成長的足跡。",
-                                                "Every effort leaves a little mark of growth.",
-                                              )}
+                                            : view === "bookings"
+                                              ? t(
+                                                  "每份期待，準時到來。所有時間均為香港時間。",
+                                                  "Good things are on their way. All times are Hong Kong time.",
+                                                )
+                                              : t(
+                                                  "每一份付出，都是成長的足跡。",
+                                                  "Every effort leaves a little mark of growth.",
+                                                )}
                     </p>
                   </div>
                   <div className="heading-actions">
@@ -1321,12 +1454,14 @@ export default function Spark() {
                         <Suspense fallback={null}>
                           <StudentNews
                             key={me.id}
+                            preview={!!snapshot}
                             studentId={me.id}
                             ledger={data.ledger}
                             summary={data.selfStudy}
                             lang={lang}
                             history={() => navigate("history")}
                             launch={(id) => {
+                              if (snapshot) return;
                               setInitialExercise(id);
                               setView("study");
                               window.scrollTo(0, 0);
@@ -1343,6 +1478,17 @@ export default function Spark() {
                         {t("掃碼加分", "Scan & reward")}
                       </button>
                     )}
+                    {teacher &&
+                      (view === "students" || view === "overview") && (
+                        <button
+                          className="button primary"
+                          disabled={busy}
+                          onClick={() => setBatch(true)}
+                        >
+                          <UsersRound size={19} />
+                          {t("批量加／減分", "Group points")}
+                        </button>
+                      )}
                     {teacher && view === "students" && (
                       <button
                         className="button secondary"
@@ -1746,8 +1892,8 @@ export default function Spark() {
                         <input
                           aria-label={t("搜尋學生", "Search students")}
                           placeholder={t(
-                            "搜尋姓名、班別或組別",
-                            "Search name, class or group",
+                            "搜尋姓名、班別或學號",
+                            "Search name, class or number",
                           )}
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
@@ -1789,6 +1935,14 @@ export default function Spark() {
                               <QrCode size={20} />
                             </button>
                           </div>
+                          <button
+                            className="text-button student-pin-reset"
+                            disabled={busy}
+                            onClick={() => void showStudent(s)}
+                          >
+                            <Eye size={16} />
+                            {t("預覽學生版", "Preview as student")}
+                          </button>
                           <button
                             className="text-button student-pin-reset"
                             onClick={() => {
@@ -1903,21 +2057,35 @@ export default function Spark() {
                   </div>
                 )}
                 {view === "analytics" && teacher && data.user && (
-                  <TeacherAnalytics
-                    key={data.user.id}
-                    viewerId={data.user.id}
-                    students={data.students}
-                    classes={data.classes}
-                    lang={lang}
-                    serverTime={data.serverTime}
-                    onExpired={refresh}
-                  />
+                  <Suspense
+                    fallback={<p>{t("正在整理分析…", "Loading analysis…")}</p>}
+                  >
+                    <TeacherAnalytics
+                      key={data.user.id}
+                      viewerId={data.user.id}
+                      students={data.students}
+                      classes={data.classes}
+                      lang={lang}
+                      serverTime={data.serverTime}
+                      onExpired={refresh}
+                    />
+                  </Suspense>
                 )}
                 {view === "mistakes" && me && !teacher && data.learningHome && (
                   <Suspense
                     fallback={<p>{t("正在整理錯題…", "Loading your book…")}</p>}
                   >
-                    <MyMistakes key={me.id} />
+                    <MyMistakes
+                      key={me.id}
+                      previewBook={snapshot?.previewBook}
+                    />
+                  </Suspense>
+                )}
+                {view === "garden" && me && !teacher && data.learningHome && (
+                  <Suspense
+                    fallback={<p>{t("正在打開花園…", "Opening garden…")}</p>}
+                  >
+                    <PetGarden key={me.id} />
                   </Suspense>
                 )}
                 {view === "wishlist" && me && !teacher && data.learningHome && (
@@ -1935,7 +2103,19 @@ export default function Spark() {
                     action={action}
                   />
                 )}
-                {view === "messages" && data.user && (
+                {view === "messages" && snapshot && (
+                  <section className="panel">
+                    {t("未讀訊息", "Unread messages")} ·{" "}
+                    {data.messageBox?.unreadCount ?? 0}
+                    <p>
+                      {t(
+                        "預覽期間不會開啟私人對話或將訊息標記為已讀。",
+                        "Private conversations stay closed and messages remain unread in preview.",
+                      )}
+                    </p>
+                  </section>
+                )}
+                {view === "messages" && data.user && !snapshot && (
                   <MessageBox
                     key={data.user.id}
                     summary={data.messageBox ?? { unreadCount: 0, threads: [] }}
@@ -2054,6 +2234,7 @@ export default function Spark() {
                                 className="button primary"
                                 disabled={
                                   teacher ||
+                                  !!snapshot ||
                                   (g.stock !== null && g.stock <= 0) ||
                                   (me?.balance ?? 0) < g.cost
                                 }
@@ -2155,7 +2336,7 @@ export default function Spark() {
                                 "School reward desk (test)",
                               )}
                             </small>
-                            {r.status === "reserved" && (
+                            {r.status === "reserved" && !snapshot && (
                               <div className="booking-actions">
                                 {teacher && (
                                   <button
@@ -2245,6 +2426,7 @@ export default function Spark() {
                               en: "Redemption",
                             },
                             { id: "refund", zh: "退款", en: "Refund" },
+                            { id: "pet", zh: "寵物花園", en: "My Pet Garden" },
                             {
                               id: "self_study",
                               zh: "自學園地",
@@ -2283,10 +2465,12 @@ export default function Spark() {
                       <ShieldCheck size={14} />
                       {t("資料儲存於雲端", "Data saved in the cloud")}
                     </span>
-                    <button className="text-button" onClick={() => refresh()}>
-                      <RefreshCw size={14} />
-                      {t("重新整理", "Refresh")}
-                    </button>
+                    {!snapshot && (
+                      <button className="text-button" onClick={() => refresh()}>
+                        <RefreshCw size={14} />
+                        {t("重新整理", "Refresh")}
+                      </button>
+                    )}
                     {teacher && (
                       <button
                         className="text-button"
@@ -2531,6 +2715,29 @@ export default function Spark() {
             </button>
           </form>
         </Modal>
+      )}
+      {teacher && batch && (
+        <Suspense fallback={null}>
+          <TeacherBatch
+            students={data.students}
+            initialClass={view === "students" ? filterClass : "all"}
+            initialQuery={view === "students" ? query : ""}
+            t={t}
+            busy={busy}
+            close={() => setBatch(false)}
+            submit={async (body, count) => {
+              if (!(await action(body))) return false;
+              setBatch(false);
+              notify(
+                t(
+                  "已更新 " + count + " 位學生的積分。",
+                  "Updated points for " + count + " students.",
+                ),
+              );
+              return true;
+            }}
+          />
+        </Suspense>
       )}
       {teacher && pinStudent && (
         <Modal

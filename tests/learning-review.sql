@@ -76,7 +76,7 @@ BEGIN
  ASSERT NOT public.spark_save_goal(student,'{"action":"pet_select","itemId":"unknown"}');
  ASSERT NOT public.spark_save_goal(student,'{"action":"wishlist_set","kind":"outfit","itemId":"unknown","save":true}');
  ASSERT r#>>'{learningHome,reviewed}'='5','review replays do not add to activity';
- r:=public.spark_api(session_id,'{"action":"pet_select","itemId":"fox"}');
+ r:=public.spark_api(session_id,jsonb_build_object('action','garden','op','adopt','species','fox','cost',40,'requestId',gen_random_uuid()));
  ASSERT r#>>'{learningHome,pet}'='fox' AND r#>>'{learningHome,wishes}'='[]';
  UPDATE public.spark_students SET balance=0 WHERE id=student;
  ASSERT NOT public.spark_save_goal(student,'{"action":"pet_select","itemId":"panda"}');

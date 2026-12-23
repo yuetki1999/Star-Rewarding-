@@ -49,7 +49,7 @@ type Item = {
   solution?: Solution;
   lastReview?: Feedback;
 };
-type Book = { day: string; items: Item[] };
+export type Book = { day: string; items: Item[] };
 async function request<T>(body: Record<string, unknown>): Promise<T> {
   const r = await apiFetch({
     method: "POST",
@@ -324,16 +324,16 @@ function Practice({
   );
 }
 
-export default function MyMistakes() {
-  const { summary, t, navigate } = useLearning();
+export default function MyMistakes({ previewBook }: { previewBook?: Book }) {
+  const { summary, t, navigate, preview } = useLearning();
   const [tab, setTab] = useState(summary.mistakes?.due ? 0 : 1);
-  const [book, setBook] = useState<Book>(),
+  const [book, setBook] = useState<Book | undefined>(previewBook),
     [selected, setSelected] = useState<Item>(),
     [retry, setRetry] = useState(0),
     [error, setError] = useState(false);
   const version = summary.mistakes?.revision;
   useEffect(() => {
-    if (selected) return;
+    if (preview || selected) return;
     let mounted = true;
     setError(false);
     request<Book>({ action: "mistakes_list" })
@@ -346,7 +346,7 @@ export default function MyMistakes() {
     return () => {
       mounted = false;
     };
-  }, [version, summary.day, retry, selected]);
+  }, [version, summary.day, retry, selected, preview]);
   if (error)
     return (
       <button className="button secondary" onClick={() => setRetry(retry + 1)}>
@@ -472,6 +472,7 @@ export default function MyMistakes() {
           {item.task ? (
             <button
               className="mission-row"
+              disabled={preview}
               onClick={() => {
                 setSelected(item);
                 window.scrollTo(0, 0);

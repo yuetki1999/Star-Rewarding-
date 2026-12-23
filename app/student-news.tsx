@@ -33,6 +33,7 @@ function readSeen(key: string): Seen | null {
 }
 
 export default function StudentNews({
+  preview = false,
   studentId,
   summary,
   ledger,
@@ -40,6 +41,7 @@ export default function StudentNews({
   launch,
   history,
 }: {
+  preview?: boolean;
   studentId: string;
   summary: StudySummary;
   ledger: Parameters<typeof schoolPoints>[0];
@@ -49,7 +51,9 @@ export default function StudentNews({
 }) {
   const t = (zh: string, en: string) => (lang === "zh" ? zh : en);
   const storageKey = "spark-news-v1-" + studentId;
-  const [seen, setSeen] = useState(() => readSeen(storageKey));
+  const [seen, setSeen] = useState(() =>
+    preview ? null : readSeen(storageKey),
+  );
   const [manual, setManual] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { day, verbMatch } = summary;
@@ -70,7 +74,8 @@ export default function StudentNews({
   const fresh = seen
     ? ids.find((id) => !seen.catalogue.includes(id))
     : undefined;
-  const waiting = restaurant && readBest(studentId).some((n) => n < 0);
+  const waiting =
+    restaurant && (preview || readBest(studentId).some((n) => n < 0));
   const latest = fresh ?? (seen?.day === day ? seen.latest : undefined);
   const exercise = catalogue.find(
     (e) => e.id === latest && e.todayBest === null,
@@ -81,10 +86,11 @@ export default function StudentNews({
   )?.daily;
   const show =
     manual ||
-    seen?.day !== day ||
-    !!fresh ||
-    seen.tally !== tally ||
-    seen.contest !== contest;
+    (!preview &&
+      (seen?.day !== day ||
+        !!fresh ||
+        seen.tally !== tally ||
+        seen.contest !== contest));
   useEffect(() => {
     const el = dialog.current;
     if (show) el?.showModal();
@@ -93,7 +99,7 @@ export default function StudentNews({
   function close() {
     const mark = { day, catalogue: ids, tally, contest, latest };
     try {
-      localStorage.setItem(storageKey, JSON.stringify(mark));
+      if (!preview) localStorage.setItem(storageKey, JSON.stringify(mark));
     } catch {}
     setSeen(mark);
     setManual(false);
@@ -142,6 +148,7 @@ export default function StudentNews({
           {(cafe || exercise || mission) && (
             <button
               className="news-exercise"
+              disabled={preview}
               onClick={() => {
                 if (exercise) go(exercise.id);
                 else if (cafe) go(restaurantId);
@@ -200,7 +207,7 @@ export default function StudentNews({
                 )}
               </p>
               <div>
-                <button onClick={() => go(competitionId)}>
+                <button disabled={preview} onClick={() => go(competitionId)}>
                   {t("我要挑戰", "Count me in")}
                   <ArrowRight size={16} />
                 </button>

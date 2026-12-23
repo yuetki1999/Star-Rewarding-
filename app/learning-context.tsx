@@ -22,6 +22,7 @@ export type Reward = {
   stock?: number | null;
 };
 export type LearningHome = {
+  garden?: import("./pet-data").Garden;
   skills: Partial<Record<Skill, Score>>;
   weekDays: number;
   days: number;
@@ -54,6 +55,7 @@ export type Mission = {
 };
 export type Translator = (zh: string, en: string) => string;
 type LearningState = {
+  preview: boolean;
   t: Translator;
   lang: "zh" | "en";
   summary: StudySummary;

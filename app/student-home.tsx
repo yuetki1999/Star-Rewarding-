@@ -20,12 +20,7 @@ import {
   type Wish,
 } from "./learning-context";
 
-const pets: Record<string, [string, string, string]> = {
-  chick: ["🐣", "星星雞", "Chick"],
-  bunny: ["🐰", "月亮兔", "Bunny"],
-  fox: ["🦊", "小狐狸", "Fox"],
-  panda: ["🐼", "小熊貓", "Panda"],
-};
+import { pets, petName } from "./pet-data";
 function badges(h: LearningHome, t: Translator): [boolean, string][] {
   return [
     ...[1, 3, 7, 14, 30].map(
@@ -236,7 +231,18 @@ export function StudentHome() {
     count = earned.filter(([ok]) => ok).length;
   const goals = useGoals(),
     goal = goals.find((g) => !g.unavailable) ?? goals[0];
-  const pet = pets[home.pet] ?? pets.chick;
+  const garden = home.garden;
+  const pet =
+    garden?.pets.find((p) => p.species === home.pet && !p.left_at) ??
+    garden?.pets.find((p) => !p.left_at);
+  const attention = garden?.pets.find(
+    (p) =>
+      p.left_at ||
+      p.sick ||
+      [p.food, p.water, p.play].some(
+        (end) => Date.parse(end) <= Date.parse(garden.now),
+      ),
+  );
   return (
     <div className="student-home">
       <div className="learning-stats">
@@ -266,14 +272,55 @@ export function StudentHome() {
           <Award />
           {count} {t("個徽章", "badges")}
         </button>
-        <button onClick={() => navigate("wishlist")}>
-          <span>{pet[0]}</span> {t(pet[1], pet[2])} Lv. {home.days + 1}
+        <button onClick={() => navigate("garden")}>
+          {pet ? (
+            <>
+              <span>{pets[pet.species][0]}</span>
+              {petName(pet, t)} Lv. {home.days + 1}
+            </>
+          ) : (
+            <>
+              <PawPrint />
+              {home.ownedPets.length
+                ? t("寵物花園", "My Pet Garden")
+                : t("領養寵物", "Adopt a pet")}
+            </>
+          )}
         </button>
       </div>
       <div className="home-learning-grid">
         <div>
           <DailyPanel />
           <div className="home-reminders">
+            {attention || garden?.fight.length ? (
+              <button onClick={() => navigate("garden")}>
+                <PawPrint size={18} />
+                <span>
+                  {garden?.fight.length
+                    ? t(
+                        "寵物在打架，快來分開牠們！",
+                        "Your pets are fighting. Help them make peace!",
+                      )
+                    : attention &&
+                      petName(attention, t) +
+                        " · " +
+                        (attention.escapes === 3
+                          ? t(
+                              "已由愛護動物機構接走",
+                              "In the care of animal welfare",
+                            )
+                          : attention.left_at
+                            ? t(
+                                "完成練習接牠回家",
+                                "Study to bring your pet home",
+                              )
+                            : attention.sick
+                              ? t("生病了，需要藥物", "Needs medicine")
+                              : t("需要你照顧", "Needs your care"))}
+                </span>
+                <ArrowRight size={16} />
+              </button>
+            ) : null}
             <button onClick={() => navigate("wishlist")}>
               <Heart size={18} />
               <span>
@@ -437,9 +484,9 @@ export function WishlistPage() {
           {t(
             "累積 " +
               home.days +
-              " 個學習日。每天完成練習或錯題重溫，所有夥伴一起升一級。達到指定積分即可領養，不扣分。",
+              " 個學習日。每天完成練習或錯題重溫，所有夥伴一起升一級。到寵物花園用積分領養。",
             home.days +
-              " study days. All pets level up together once per study day. Adopt when you reach the points goal. No points are spent.",
+              " study days. All pets level up together once per study day. Spend points to adopt in My Pet Garden.",
           )}
         </p>
         <div className="pet-grid">
@@ -459,21 +506,11 @@ export function WishlistPage() {
                 </small>
                 <button
                   className="button secondary"
-                  disabled={busy || active || (!owned && balance < cost)}
-                  onClick={() =>
-                    void action({ action: "pet_select", itemId: id })
-                  }
+                  onClick={() => navigate("garden")}
                 >
-                  {active
-                    ? t("陪伴中", "Selected")
-                    : owned
-                      ? t("選擇", "Choose")
-                      : balance >= cost
-                        ? t("領養", "Adopt")
-                        : t(
-                            "還差 " + (cost - balance) + " 分",
-                            cost - balance + " pts to go",
-                          )}
+                  {owned
+                    ? t("寵物花園", "My Pet Garden")
+                    : t("去領養", "View adoption")}
                 </button>
               </article>
             );

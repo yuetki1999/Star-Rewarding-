@@ -20,7 +20,7 @@ BEGIN
  ASSERT public.spark_api(NULL,'{"action":"verb_start"}')->>'__http'='401','Anonymous game denied';
  ASSERT public.spark_api(teacher_token,'{"action":"verb_summary"}')->>'__http'='403','Teacher cannot submit as student';
  response:=public.spark_api(teacher_token,'{"action":"export"}');
- ASSERT response->>'schemaVersion'='10' AND jsonb_typeof(response->'verbRuns')='array' AND jsonb_typeof(response->'verbWeeks')='array','Teacher backup includes competition runs and finalized weeks';
+ ASSERT response->>'schemaVersion'='11' AND jsonb_typeof(response->'verbRuns')='array' AND jsonb_typeof(response->'verbWeeks')='array','Teacher backup includes competition runs and finalized weeks';
  ASSERT public.spark_api(outsider_token,'{"action":"verb_summary","class":"5Blue","studentId":"__verb_test_1"}')->>'__http'='403','Class and identity cannot be forged';
  ASSERT public.spark_study_summary('__verb_test_6')->'verbMatch'='null'::jsonb,'Other P5 classes have no game card';
  ASSERT public.spark_study_summary(learner)->'verbMatch'->>'weeklyLimit'='5','5Blue sees dedicated weekly cap';
