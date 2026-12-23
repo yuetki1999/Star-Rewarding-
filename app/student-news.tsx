@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BellRing,
   BookOpen,
   ChefHat,
   ChevronRight,
+  PawPrint,
   Trophy,
   X,
 } from "lucide-react";
 import type { StudySummary } from "./self-study";
+import { LearningContext } from "./learning-context";
+import { PetArt } from "./pet-art";
 import {
   allowsRestaurant,
   competitionId,
@@ -23,6 +26,7 @@ type Seen = {
   tally: string;
   contest: string;
   latest?: string;
+  gardenDay?: string;
 };
 function readSeen(key: string): Seen | null {
   try {
@@ -57,6 +61,15 @@ export default function StudentNews({
   const [manual, setManual] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const { day, verbMatch } = summary;
+  const learning = useContext(LearningContext);
+  const home = learning?.home;
+  const garden = home?.garden;
+  const newGarden = !!garden && !seen?.gardenDay;
+  const adopted = !!home?.ownedPets.length;
+  const atHome =
+    garden?.pets.find((p) => !p.left_at && p.species === home?.pet) ??
+    garden?.pets.find((p) => !p.left_at);
+  const away = adopted && !atHome && !!garden?.pets.length;
   const race =
     verbMatch &&
     !verbMatch.finalized &&
@@ -88,6 +101,7 @@ export default function StudentNews({
     manual ||
     (!preview &&
       (seen?.day !== day ||
+        newGarden ||
         !!fresh ||
         seen.tally !== tally ||
         seen.contest !== contest));
@@ -97,7 +111,14 @@ export default function StudentNews({
     return () => el?.close();
   }, [show]);
   function close() {
-    const mark = { day, catalogue: ids, tally, contest, latest };
+    const mark = {
+      day,
+      catalogue: ids,
+      tally,
+      contest,
+      latest,
+      gardenDay: seen?.gardenDay ?? (garden ? day : undefined),
+    };
     try {
       if (!preview) localStorage.setItem(storageKey, JSON.stringify(mark));
     } catch {}
@@ -145,6 +166,50 @@ export default function StudentNews({
               <X size={20} />
             </button>
           </header>
+          {learning && home && garden && (newGarden || manual) && (
+            <button
+              className="news-garden"
+              onClick={() => {
+                close();
+                learning.navigate("garden");
+              }}
+            >
+              <span className="news-garden-copy">
+                <small>
+                  <PawPrint size={15} aria-hidden="true" />
+                  {newGarden || seen?.gardenDay === day
+                    ? t("寵物花園新開放！", "Now open!")
+                    : t("寵物花園", "Pet care")}
+                </small>
+                <strong>My Pet Garden</strong>
+                <span>
+                  {away
+                    ? t(
+                        "小夥伴暫時不在家，看看怎樣接牠回來吧！",
+                        "Your pet is away. Find out how to bring it home!",
+                      )
+                    : adopted
+                      ? t(
+                          "來摸摸你的小夥伴、餵牠吃東西，再一起玩球吧！",
+                          "Give your pet a pat, share a meal and play ball together!",
+                        )
+                      : t(
+                          `用 ${home.petGoals.chick} 分領養星星雞，幫牠改名，陪牠一起玩！`,
+                          `Adopt a chick for ${home.petGoals.chick} points, give it a name and play together!`,
+                        )}
+                </span>
+                <b>
+                  {adopted
+                    ? t("進入花園", "Visit my garden")
+                    : t("看看可領養的寵物", "Meet the pets")}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </b>
+              </span>
+              <span className="news-garden-art" aria-hidden="true">
+                <PetArt species={atHome?.species || home.pet || "chick"} />
+              </span>
+            </button>
+          )}
           {(cafe || exercise || mission) && (
             <button
               className="news-exercise"

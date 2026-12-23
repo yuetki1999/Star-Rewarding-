@@ -13,13 +13,16 @@ import {
   product,
   petName,
   speciesName,
+  activityFor,
+  type Activity,
   type Pet,
   type Product,
   type Need,
   type Garden,
 } from "./pet-data";
-import { PetArt, Room, type Mood } from "./pet-art";
 import "./pet-garden.css";
+import { PetArt, Room, type Mood } from "./pet-art";
+import PetActivity from "./pet-activity";
 
 const hour = 3600000;
 const needs: Need[] = ["food", "water", "play"];
@@ -108,12 +111,13 @@ const moves = [
   ["pat", "🫳", "摸摸", "Pat"],
   ["talk", "💬", "聊天", "Talk"],
   ["jump", "🐾", "跳一跳", "Jump"],
-  ["run", "💨", "跑步", "Run"],
+  ["run", "🎾", "追球跑", "Fetch"],
 ] as const;
 
 export default function PetGarden() {
   const { t, home, preview, busy, balance, navigate, action } = useLearning();
   const [selected, setSelected] = useState(home.pet);
+  const [activity, setActivity] = useState<Activity>();
   const [motion, setMotion] = useState(""),
     [reply, setReply] = useState("");
   const [prompt, setPrompt] = useState<Prompt>(),
@@ -154,6 +158,7 @@ export default function PetGarden() {
   const current = pet?.species;
   const name = pet ? petName(pet, t) : "";
   const pending = prompt && here.find((p) => p.species === prompt.species);
+  const playing = activity && here.find((p) => p.species === activity.species);
   const medicine = g.shop.find((x) => x.id === "medicine")!;
   const price =
     prompt?.op === "adopt"
@@ -202,7 +207,6 @@ export default function PetGarden() {
       if (op === "adopt" || op === "select") setSelected(species);
       const lines: Record<string, string> = {
         pat: t("好舒服，謝謝你！", "That feels nice!"),
-        water: t("咕嚕咕嚕，謝謝你！", "Glug, glug! Thank you!"),
         talk:
           text === "play"
             ? t("好呀，來跑一圈！", "Yes, let's go for a run!")
@@ -216,22 +220,17 @@ export default function PetGarden() {
           "謝謝你道歉，請好好愛護我。",
           "Thanks for saying sorry. Please take care of me.",
         ),
-        together: t("一起玩球吧！", "Let's play ball!"),
         peace: t("我們和好了！", "We're friends again!"),
-        buy:
-          prompt?.item?.id === "medicine"
-            ? t("我康復了！", "I feel better!")
-            : t("收到啦，謝謝你！", "Just what I needed!"),
         jump: t("一、二、三，跳！", "One, two, three, jump!"),
-        run: t("追得上我嗎？", "Can you catch me?"),
         adopt: t("新家真漂亮！", "I love my new home!"),
         name: t("我喜歡這個名字！", "I love my new name!"),
       };
+      const scene = activityFor(op, species, prompt?.item);
       setPrompt(undefined);
-      setReply(lines[op] ?? "");
-      setMotion(op === "select" ? "" : op);
-      if (op === "adopt" || op === "buy")
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      setActivity(scene);
+      setReply(scene ? "" : (lines[op] ?? ""));
+      setMotion(scene || op === "select" ? "" : op);
+      if (op === "adopt") window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       sending.current = false;
     }
@@ -330,6 +329,9 @@ export default function PetGarden() {
               {here.map((p, i) => {
                 const pos = g.fight.indexOf(p.species),
                   active = p.species === current;
+                const canMedicate =
+                  active && !preview && p.sick && balance >= medicine.cost;
+                const canPat = active && !preview && !p.sick && pos === -1;
                 const x =
                   pos !== -1
                     ? 50 + (pos === 0 ? -10 : 10)
@@ -349,23 +351,37 @@ export default function PetGarden() {
                       "pet-actor " +
                       (pos !== -1
                         ? "pet-fighting"
-                        : motion === "together"
-                          ? "pet-jump"
-                          : active && motion
-                            ? "pet-" + motion
-                            : "")
+                        : active && motion
+                          ? "pet-" + motion
+                          : "")
                     }
                     disabled={busy && !preview}
-                    onClick={() => choose(p.species)}
+                    title={
+                      canMedicate
+                        ? t("買藥餵牠", "Buy medicine")
+                        : canPat
+                          ? t("摸摸牠", "Pat your pet")
+                          : t("選取寵物", "Select pet")
+                    }
+                    onClick={() => {
+                      if (canMedicate) {
+                        open("buy", p.species, medicine);
+                      } else if (canPat) {
+                        void care("pat", p.species);
+                      } else choose(p.species);
+                    }}
                     style={{ left: x + "%", animationDelay: -(i * 0.5) + "s" }}
                     aria-pressed={active}
                   >
                     <span className="pet-motion">
-                      <PetArt species={p.species} mood={mood(p, g)} />
-                      {active &&
-                        ["pat", "sorry", "talk", "buy"].includes(motion) && (
-                          <i>💗</i>
-                        )}
+                      <PetArt
+                        species={p.species}
+                        mood={p.sick ? "sick" : mood(p, g)}
+                        delighted={active && motion === "pat"}
+                      />
+                      {active && ["pat", "sorry", "talk"].includes(motion) && (
+                        <i>💗</i>
+                      )}
                     </span>
                     <span className="pet-label">
                       {p.sick ? "🤒 " : ""}
@@ -375,7 +391,6 @@ export default function PetGarden() {
                 );
               })}
               {fighting && <span className="pet-spark">💢</span>}
-              {motion === "together" && <span className="pet-ball">🎾</span>}
             </div>
             {fighting && (
               <div className="pet-notice">
@@ -447,7 +462,10 @@ export default function PetGarden() {
               {pet.sick && (
                 <div className="pet-notice">
                   <span>
-                    {t("我生病了，需要吃藥。", "I'm sick. I need medicine.")}
+                    {t(
+                      "我生病了，請買藥餵我，也可以摸摸我。",
+                      "I feel sick. Please give me medicine and a gentle pat.",
+                    )}
                   </span>
                   <button
                     className="button primary"
@@ -624,6 +642,21 @@ export default function PetGarden() {
           )}
         </p>
       </details>
+      {activity && playing && !preview && (
+        <PetActivity
+          activity={activity}
+          pet={playing}
+          here={here}
+          close={() => {
+            setActivity(undefined);
+            setMotion("");
+            setReply("");
+            document
+              .querySelector(".pet-stage")
+              ?.scrollIntoView({ block: "center" });
+          }}
+        />
+      )}
       {prompt && (
         <dialog
           ref={dialog}
@@ -702,6 +735,24 @@ export default function PetGarden() {
                 </b>{" "}
                 · {balance} → {balance - price}
               </p>
+              {prompt.item && (
+                <p className="pet-invite">
+                  {prompt.item.need === "health"
+                    ? t(
+                        "確認後，試試用藥匙餵我吧！",
+                        "After purchase, use the spoon to give me medicine.",
+                      )
+                    : prompt.item.need === "play"
+                      ? t(
+                          "買好後，跟我一起玩吧！",
+                          "Play with me after purchase!",
+                        )
+                      : t(
+                          "買好後，把它拖到我嘴邊吧！",
+                          "After purchase, drag it to my mouth!",
+                        )}
+                </p>
+              )}
             </>
           )}
           {retry && (

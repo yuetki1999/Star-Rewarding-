@@ -31,6 +31,7 @@ dialog.modal.student-news {
 }
 .student-news[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .student-news .modal-header {
@@ -51,6 +52,73 @@ dialog.modal.student-news {
   font-size: 14px;
   text-align: left;
   white-space: normal;
+}
+.student-news .news-garden {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  align-items: center;
+  padding: 15px 12px 15px 16px;
+  border: 1px solid #92d7c5;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 44% 36% at 95% 106%, #99d9ac 98%, transparent),
+    radial-gradient(ellipse 41% 35% at 78% 112%, #c6ea9f 98%, transparent),
+    linear-gradient(110deg, #f2fff0, #c6f3eb);
+  white-space: normal;
+  text-align: left;
+  color: #114c42;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.news-garden-copy {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.news-garden-copy small,
+.news-garden-copy b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 20px;
+}
+.student-news .news-garden-copy small {
+  background: #ffe68e;
+  color: #714514;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.news-garden-copy strong {
+  font-size: clamp(18px, 5vw, 23px);
+  line-height: 1.25;
+  font-weight: 850;
+}
+.news-garden-copy b {
+  margin-top: 6px;
+  padding: 7px 13px;
+  color: white;
+  background: #146952;
+}
+.news-garden-art {
+  position: relative;
+  transform: rotate(5deg);
+}
+.news-garden-art::before {
+  content: "";
+  position: absolute;
+  inset: 10% 0 -5%;
+  border-radius: 50%;
+  background: #fff8d7;
+}
+.news-garden-art svg {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+.news-garden:hover,
+.news-garden:focus-visible {
+  box-shadow: inset 0 0 0 2px #146952;
 }
 .news-exercise {
   display: flex;

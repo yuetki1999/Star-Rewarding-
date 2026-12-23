@@ -32,6 +32,36 @@ export type Garden = {
   pets: Pet[];
   shop: Product[];
 };
+export type Activity = {
+  species: string;
+  kind: "food" | "water" | "medicine" | "fetch" | "tug" | "tunnel";
+  item?: Product;
+  group: boolean;
+};
+
+// Only create a scene for a confirmed garden action. Replaying it is local.
+export function activityFor(
+  op: string,
+  species: string,
+  item?: Product,
+): Activity | undefined {
+  if (op === "together" || op === "run") {
+    return { species, kind: "fetch", group: op === "together" };
+  }
+  if (op === "water") return { species, kind: "water", group: false };
+  if (op !== "buy" || !item) return;
+  const kind =
+    item.need === "health"
+      ? "medicine"
+      : item.need !== "play"
+        ? item.need
+        : item.id === "rope"
+          ? "tug"
+          : item.id === "tunnel"
+            ? "tunnel"
+            : "fetch";
+  return { species, kind, item, group: false };
+}
 const products: Record<string, [string, string, string]> = {
   medicine: ["💊", "康復藥", "Medicine"],
   kibble: ["🥣", "方便糧食", "Kibble"],

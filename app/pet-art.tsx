@@ -3,9 +3,13 @@ export type Mood = "happy" | "sad" | "angry" | "bored" | "sick";
 export function PetArt({
   species,
   mood = "happy",
+  eating = false,
+  delighted = false,
 }: {
   species: string;
   mood?: Mood;
+  eating?: boolean;
+  delighted?: boolean;
 }) {
   const id = useId();
   const fox = species === "fox",
@@ -28,8 +32,13 @@ export function PetArt({
           ? "#f2cbbe"
           : "#e4e2ee";
   const cream = fox ? "#ffb254" : chick ? "#fff386" : "#fffefa";
+  const ill = mood === "sick";
   return (
-    <svg viewBox="0 0 160 158" aria-hidden="true">
+    <svg
+      className={ill ? "pet-ill" : undefined}
+      viewBox="0 0 160 158"
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient id={id} cx=".4" cy=".25" r=".82">
           <stop stopColor={cream} />
@@ -40,8 +49,16 @@ export function PetArt({
           <stop offset="1" stopColor={accent} />
         </radialGradient>
       </defs>
-      <ellipse cx="80" cy="147" rx="50" ry="7" fill="#8b4e4236" />
+      <ellipse
+        className="pet-shadow"
+        cx="80"
+        cy="147"
+        rx="50"
+        ry="7"
+        fill="#8b4e4236"
+      />
       <g
+        className="pet-body"
         stroke={ink}
         strokeWidth="2.6"
         strokeLinejoin="round"
@@ -73,6 +90,7 @@ export function PetArt({
         {[0, 1].map((n) => (
           <g key={n} transform={n ? "translate(160 0) scale(-1 1)" : ""}>
             <ellipse
+              className={"pet-foot pet-foot-" + n}
               cx="55"
               cy="141"
               rx="13"
@@ -80,6 +98,7 @@ export function PetArt({
               fill={panda ? ink : chick ? "#ff9d36" : cream}
             />
             <path
+              className="pet-paw"
               d="M48 101Q25 113 42 128Q52 134 57 112"
               fill={panda ? ink : chick ? "#ffcc46" : cream}
             />
@@ -168,7 +187,14 @@ export function PetArt({
                 fill={mood === "sick" ? "#fa6660" : "#ff9292"}
                 opacity=".8"
               />
-              {mood === "bored" || mood === "sick" ? (
+              {delighted && !ill ? (
+                <path
+                  d="M47 80Q55 66 64 80"
+                  fill="none"
+                  stroke={panda ? "white" : dark}
+                  strokeWidth="4"
+                />
+              ) : mood === "bored" || mood === "sick" ? (
                 <path
                   d="M48 78Q55 83 63 78"
                   fill="none"
@@ -204,7 +230,24 @@ export function PetArt({
               )}
             </g>
           ))}
-          {chick ? (
+          {eating ? (
+            <g className="pet-chew">
+              <ellipse
+                cx="80"
+                cy="96"
+                rx="11"
+                ry="10"
+                fill="#77343b"
+                stroke={chick ? "#ff982c" : dark}
+                strokeWidth={chick ? 5 : 2}
+              />
+              <path
+                d="M73 100Q80 94 87 100Q80 108 73 100"
+                fill="#ff8993"
+                stroke="none"
+              />
+            </g>
+          ) : chick ? (
             <path d="M68 87Q80 76 92 87Q80 103 68 87Z" fill="#ff8b2f" />
           ) : (
             <>
@@ -224,19 +267,32 @@ export function PetArt({
               />
             </>
           )}
-          {mood === "sick" && (
-            <g transform="rotate(-18 85 50)">
-              <rect
-                x="70"
-                y="43"
-                width="31"
-                height="13"
-                rx="5"
-                stroke="#e7ad68"
-                fill="#ffe3ad"
+          {ill && (
+            <>
+              <path
+                className="pet-sweat"
+                d="M127 50Q112 71 127 71Q142 71 127 50"
+                fill="#7ad8fa"
+                stroke="#348dba"
+                strokeWidth="1.5"
               />
-              <path d="M85 46V53M82 49.5H89" stroke="#e86767" strokeWidth="3" />
-            </g>
+              <g transform="rotate(-18 85 50)">
+                <rect
+                  x="70"
+                  y="43"
+                  width="31"
+                  height="13"
+                  rx="5"
+                  stroke="#e7ad68"
+                  fill="#ffe3ad"
+                />
+                <path
+                  d="M85 46V53M82 49.5H89"
+                  stroke="#e86767"
+                  strokeWidth="3"
+                />
+              </g>
+            </>
           )}
         </g>
       </g>
@@ -245,6 +301,7 @@ export function PetArt({
 }
 
 export function Room() {
+  const id = useId();
   return (
     <svg
       className="pet-room-art"
@@ -253,16 +310,16 @@ export function Room() {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="garden-wall" x2="0" y2="1">
+        <linearGradient id={id + "wall"} x2="0" y2="1">
           <stop stopColor="#ffedc7" />
           <stop offset="1" stopColor="#ffcfac" />
         </linearGradient>
-        <linearGradient id="garden-sky" x2="0" y2="1">
+        <linearGradient id={id + "sky"} x2="0" y2="1">
           <stop stopColor="#89d7f6" />
           <stop offset="1" stopColor="#e3fcf3" />
         </linearGradient>
         <pattern
-          id="garden-paper"
+          id={id + "paper"}
           width="52"
           height="52"
           patternUnits="userSpaceOnUse"
@@ -272,12 +329,12 @@ export function Room() {
             fill="#fff4d855"
           />
         </pattern>
-        <clipPath id="garden-window">
+        <clipPath id={id + "window"}>
           <rect x="280" y="18" width="340" height="161" rx="48" />
         </clipPath>
       </defs>
-      <path fill="url(#garden-wall)" d="M0 0H900V380H0Z" />
-      <path fill="url(#garden-paper)" d="M0 0H900V226H0Z" />
+      <path fill={"url(#" + id + "wall)"} d="M0 0H900V380H0Z" />
+      <path fill={"url(#" + id + "paper)"} d="M0 0H900V226H0Z" />
       <path d="M0 200H900V380H0Z" fill="#edb488" />
       <path d="M0 203H900" stroke="#c28466" strokeWidth="17" />
       <path d="M0 197H900" stroke="#fff3d9" strokeWidth="13" />
@@ -287,8 +344,14 @@ export function Room() {
         fill="none"
         strokeWidth="3"
       />
-      <g clipPath="url(#garden-window)">
-        <rect x="280" y="18" width="340" height="161" fill="url(#garden-sky)" />
+      <g clipPath={"url(#" + id + "window)"}>
+        <rect
+          x="280"
+          y="18"
+          width="340"
+          height="161"
+          fill={"url(#" + id + "sky)"}
+        />
         <circle cx="500" cy="66" r="31" fill="#fff098" />
         <path
           d="M305 82Q305 64 326 68C320 39 370 29 380 60Q413 54 414 82ZM517 108Q517 87 539 89Q549 53 577 85Q605 78 608 108"
